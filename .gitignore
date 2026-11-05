@@ -23,7 +23,8 @@ tests/.eclipse
 #occupational hazards
 /projects/**/*.launch
 /repo/
-.run
+.run/*
+!.run/Build Youer Server Jar.run.xml
 src/generated/resources/.cache/
 tests/src/generated/resources/.cache/
 
