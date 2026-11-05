@@ -25,6 +25,7 @@ tests/.eclipse
 /repo/
 .run/*
 !.run/Build Youer Server Jar.run.xml
+!.run/Setup Youer Sources.run.xml
 src/generated/resources/.cache/
 tests/src/generated/resources/.cache/
 
