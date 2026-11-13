@@ -195,6 +195,28 @@ public class Action {
         }
     }
 
+    /**
+     * Extracts the bundled spark profiler for io.papermc.paper.SparksFly, which loads it in its own class
+     * loader; it stays off the launch classpath. The resource is read once and the file is rewritten only
+     * when its contents differ.
+     */
+    private void extractBundledSpark() {
+        File target = new File(libPath + "com/mohistmc/builtin/spark-paper.jar");
+        try (InputStream is = Main.class.getClassLoader().getResourceAsStream("data/spark-paper.jar")) {
+            if (is == null) {
+                return;
+            }
+            byte[] bundled = is.readAllBytes();
+            if (target.isFile() && java.util.Arrays.equals(Files.readAllBytes(target.toPath()), bundled)) {
+                return;
+            }
+            Files.createDirectories(target.toPath().getParent());
+            Files.write(target.toPath(), bundled);
+        } catch (IOException e) {
+            System.err.println("[Youer] Failed to extract the bundled spark profiler: " + e.getMessage());
+        }
+    }
+
     private void initInstallerLib() throws MalformedURLException {
         Libraries libraries = Libraries.from("net/neoforged/installertools/installertools/4.0.17/installertools-4.0.17-fatjar.jar|5999a84d0d0270ee70678870faf54e9d90ffaa0a3e5783e5b6466da5e457d0a8|814132");
         File file = new File(LIBRARIES, libraries.getPath());
@@ -204,6 +226,7 @@ public class Action {
 
     public void start() throws Exception {
         AutoDeleteMods.deleteIncompatibleMods();
+        extractBundledSpark();
 
         List<String> forgeArgs = new ArrayList<>();
         for (String arg : DataParser.launchArgs.stream().filter(s ->
