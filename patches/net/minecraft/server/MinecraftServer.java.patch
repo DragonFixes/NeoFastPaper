@@ -1872,7 +1872,7 @@
      public void setRespawnData(LevelData.RespawnData respawnData) {
          ServerLevelData levelData = this.worldData.overworldData();
          LevelData.RespawnData oldRespawnData = levelData.getRespawnData();
-@@ -1756,17 +_,20 @@
+@@ -1756,17 +_,26 @@
          return this.randomSequences;
      }
  
@@ -1894,7 +1894,13 @@
 +    @Deprecated(forRemoval = true) @io.papermc.paper.annotation.DoNotUse // Paper
      public WeatherData getWeatherData() {
 -        return this.weatherData;
-+        throw new UnsupportedOperationException("Use ServerLevel.getWeatherData() instead"); // Paper
++        // Youer start - weather is per level; mods calling this vanilla accessor get the overworld's, as vanilla's is server-wide
++        ServerLevel overworld = this.overworld();
++        if (overworld == null) {
++            throw new UnsupportedOperationException("Use ServerLevel.getWeatherData() instead"); // Paper
++        }
++        return overworld.getWeatherData();
++        // Youer end
      }
  
      public boolean isEnforceWhitelist() {
@@ -2043,20 +2049,33 @@
      }
  
      @Deprecated
-@@ -2119,12 +_,14 @@
+@@ -2119,12 +_,27 @@
          return this.savedDataStorage;
      }
  
 +    @Deprecated(forRemoval = true) @io.papermc.paper.annotation.DoNotUse
      public TimerQueue<MinecraftServer> getScheduledEvents() {
 -        return this.scheduledEvents;
-+        throw new UnsupportedOperationException("Use ServerLevel.getScheduledEvents() instead"); // Paper
++        // Youer start - scheduled events are per level; mods calling this vanilla accessor get the overworld's queue
++        ServerLevel overworld = this.overworld();
++        if (overworld == null) {
++            throw new UnsupportedOperationException("Use ServerLevel.getScheduledEvents() instead"); // Paper
++        }
++        return overworld.scheduledEvents;
++        // Youer end
      }
  
 +    @Deprecated(forRemoval = true) @io.papermc.paper.annotation.DoNotUse // Paper
      public GameRules getGameRules() {
 -        return this.gameRules;
-+        throw new UnsupportedOperationException("Use ServerLevel.getGameRules() instead"); // Paper
++        // Youer start - game rules are per level; mods still call this vanilla server-wide accessor (AppleSkin does
++        // every tick), and the overworld's rules are the ones vanilla treats as server-wide
++        ServerLevel overworld = this.overworld();
++        if (overworld == null) {
++            throw new UnsupportedOperationException("Use ServerLevel.getGameRules() instead"); // Paper
++        }
++        return overworld.getGameRules();
++        // Youer end
      }
  
      public boolean acceptsTransfers() {
