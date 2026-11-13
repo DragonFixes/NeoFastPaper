@@ -138,12 +138,13 @@
      }
  
      public static VoxelShape create(AABB aabb) {
-@@ -128,92 +_,54 @@
+@@ -128,15 +_,66 @@
          return join(first, second, BooleanOp.OR);
      }
  
 -    public static VoxelShape or(VoxelShape first, VoxelShape... tail) {
 -        return Arrays.stream(tail).reduce(first, Shapes::or);
+-    }
 +    // Paper start - optimise collisions
 +    public static VoxelShape or(final VoxelShape shape1, final VoxelShape... others) {
 +        int size = others.length;
@@ -180,93 +181,54 @@
 +
 +        return tmp[0].optimize();
 +        // Paper end - optimise collisions
-     }
++    }
++
++    // Youer start - mod shape compatibility
++    // Moonrise handles joins between the vanilla shape classes. Any other shape (including mod subclasses of
++    // ArrayVoxelShape/SliceShape) takes the vanilla algorithm, whose createIndexMerger calls are the injection
++    // point mods such as CreativeCore use to handle their own shape types.
++    private static boolean isMoonriseShape(VoxelShape shape) {
++        Class<?> type = shape.getClass();
++        return type == ArrayVoxelShape.class || type == CubeVoxelShape.class || type == SliceShape.class;
++    }
++    // Youer end - mod shape compatibility
  
      public static VoxelShape join(VoxelShape first, VoxelShape second, BooleanOp op) {
 -        return joinUnoptimized(first, second, op).optimize();
++        if (isMoonriseShape(first) && isMoonriseShape(second)) { // Youer - mod shape compatibility
 +        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.joinOptimized(first, second, op); // Paper - optimise collisions
++        } // Youer - mod shape compatibility
++        return joinUnoptimized(first, second, op).optimize(); // Youer - mod shape compatibility
      }
  
      public static VoxelShape joinUnoptimized(VoxelShape first, VoxelShape second, BooleanOp op) {
--        if (op.apply(false, false)) {
--            throw (IllegalArgumentException)Util.pauseInIde(new IllegalArgumentException());
--        }
--
--        if (first == second) {
--            return op.apply(true, true) ? first : empty();
--        }
--
--        boolean firstOnlyMatters = op.apply(true, false);
--        boolean secondOnlyMatters = op.apply(false, true);
--        if (first.isEmpty()) {
--            return secondOnlyMatters ? second : empty();
--        }
--
--        if (second.isEmpty()) {
--            return firstOnlyMatters ? first : empty();
--        }
--
--        IndexMerger xMerger = createIndexMerger(1, first.getCoords(Direction.Axis.X), second.getCoords(Direction.Axis.X), firstOnlyMatters, secondOnlyMatters);
--        IndexMerger yMerger = createIndexMerger(
--            xMerger.size() - 1, first.getCoords(Direction.Axis.Y), second.getCoords(Direction.Axis.Y), firstOnlyMatters, secondOnlyMatters
--        );
--        IndexMerger zMerger = createIndexMerger(
--            (xMerger.size() - 1) * (yMerger.size() - 1),
--            first.getCoords(Direction.Axis.Z),
--            second.getCoords(Direction.Axis.Z),
--            firstOnlyMatters,
--            secondOnlyMatters
--        );
--        BitSetDiscreteVoxelShape voxelShape = BitSetDiscreteVoxelShape.join(first.shape, second.shape, xMerger, yMerger, zMerger, op);
--        return xMerger instanceof DiscreteCubeMerger && yMerger instanceof DiscreteCubeMerger && zMerger instanceof DiscreteCubeMerger
--            ? new CubeVoxelShape(voxelShape)
--            : new ArrayVoxelShape(voxelShape, xMerger.getList(), yMerger.getList(), zMerger.getList());
++        if (isMoonriseShape(first) && isMoonriseShape(second)) { // Youer - mod shape compatibility
 +        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.joinUnoptimized(first, second, op); // Paper - optimise collisions
++        } // Youer - mod shape compatibility
++        // Youer start - mod shape compatibility
+         if (op.apply(false, false)) {
+             throw (IllegalArgumentException)Util.pauseInIde(new IllegalArgumentException());
+         }
+@@ -170,9 +_,14 @@
+         return xMerger instanceof DiscreteCubeMerger && yMerger instanceof DiscreteCubeMerger && zMerger instanceof DiscreteCubeMerger
+             ? new CubeVoxelShape(voxelShape)
+             : new ArrayVoxelShape(voxelShape, xMerger.getList(), yMerger.getList(), zMerger.getList());
++        // Youer end - mod shape compatibility
      }
  
      public static boolean joinIsNotEmpty(VoxelShape first, VoxelShape second, BooleanOp op) {
--        if (op.apply(false, false)) {
--            throw (IllegalArgumentException)Util.pauseInIde(new IllegalArgumentException());
--        }
--
--        boolean firstEmpty = first.isEmpty();
--        boolean secondEmpty = second.isEmpty();
--        if (!firstEmpty && !secondEmpty) {
--            if (first == second) {
--                return op.apply(true, true);
--            }
--
--            boolean firstOnlyMatters = op.apply(true, false);
--            boolean secondOnlyMatters = op.apply(false, true);
--
--            for (Direction.Axis axis : AxisCycle.AXIS_VALUES) {
--                if (first.max(axis) < second.min(axis) - 1.0E-7) {
--                    return firstOnlyMatters || secondOnlyMatters;
--                }
--
--                if (second.max(axis) < first.min(axis) - 1.0E-7) {
--                    return firstOnlyMatters || secondOnlyMatters;
--                }
--            }
--
--            IndexMerger xMerger = createIndexMerger(
--                1, first.getCoords(Direction.Axis.X), second.getCoords(Direction.Axis.X), firstOnlyMatters, secondOnlyMatters
--            );
--            IndexMerger yMerger = createIndexMerger(
--                xMerger.size() - 1, first.getCoords(Direction.Axis.Y), second.getCoords(Direction.Axis.Y), firstOnlyMatters, secondOnlyMatters
--            );
--            IndexMerger zMerger = createIndexMerger(
--                (xMerger.size() - 1) * (yMerger.size() - 1),
--                first.getCoords(Direction.Axis.Z),
--                second.getCoords(Direction.Axis.Z),
--                firstOnlyMatters,
--                secondOnlyMatters
--            );
--            return joinIsNotEmpty(xMerger, yMerger, zMerger, first.shape, second.shape, op);
--        } else {
--            return op.apply(!firstEmpty, !secondEmpty);
--        }
++        if (isMoonriseShape(first) && isMoonriseShape(second)) { // Youer - mod shape compatibility
 +        return ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.isJoinNonEmpty(first, second, op); // Paper - optimise collisions
++        } // Youer - mod shape compatibility
++        // Youer start - mod shape compatibility
+         if (op.apply(false, false)) {
+             throw (IllegalArgumentException)Util.pauseInIde(new IllegalArgumentException());
+         }
+@@ -214,6 +_,7 @@
+         } else {
+             return op.apply(!firstEmpty, !secondEmpty);
+         }
++        // Youer end - mod shape compatibility
      }
  
      private static boolean joinIsNotEmpty(
