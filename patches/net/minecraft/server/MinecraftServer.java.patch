@@ -872,7 +872,7 @@
 +        // note: make sure we call deactivateTicketsOnClosing
 +        for (final ServerLevel world : this.getAllLevels()) {
 +            world.getChunkSource().deactivateTicketsOnClosing();
-+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(world));
++            // Youer - LevelEvent.Unload fires from ChunkHolderManager.saveAllChunks, after the shutdown ChunkEvent.Unload pass
          }
 +        // Paper end - rewrite chunk system
 +

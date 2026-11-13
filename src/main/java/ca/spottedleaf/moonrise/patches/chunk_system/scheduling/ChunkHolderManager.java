@@ -302,6 +302,10 @@ public final class ChunkHolderManager {
                     PlatformHooks.get().chunkUnloadFromWorld(levelChunk);
                 }
             }
+            // Youer - NeoForge order is every ChunkEvent.Unload, then LevelEvent.Unload. Mods tear down level
+            // state on LevelEvent.Unload (AE2 destroys its grid nodes), and the chunk unloads above invalidate
+            // capabilities that state still listens to. This runs for server shutdown and Bukkit unloadWorld.
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.LevelEvent.Unload(this.world));
         }
         for (int i = 0, len = holders.size(); i < len; ++i) {
             final NewChunkHolder holder = holders.get(i);
