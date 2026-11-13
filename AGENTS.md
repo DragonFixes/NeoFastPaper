@@ -55,6 +55,12 @@ Test every change on the test modpack. Booting to `Done` is not enough.
    use a nether portal. Disconnect and reconnect. Many crashes only happen
    when a player joins or plays. A LimitedChunks crash on the first world
    tick after a join was missed by boots that only reached `Done`.
+   The test player can be a headless NeoForge client: HeadlessMC
+   (`launch --offline -lwjgl --server=localhost:<port> neoforge 26.3`) plus
+   the `hmc-specifics` mod, driven from its console (`/command`, `key w
+   --duration 3000`, `render`, `disconnect`, `connect`). Keep its game
+   folder separate and strip the Discord module there too. **Mute it:** set
+   every `soundCategory_*` to `0.0` in its `options.txt` before each launch.
 5. Let it run for a few minutes, then `stop` from the console and check
    `logs\latest.log` and `crash-reports\` for errors, not just the exit code.
 
