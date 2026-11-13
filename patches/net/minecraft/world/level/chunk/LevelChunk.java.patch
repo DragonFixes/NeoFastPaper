@@ -16,7 +16,7 @@
 -    private boolean loaded;
 -    private final Level level;
 +    public boolean loaded;
-+    public final ServerLevel level; // CraftBukkit - type
++    public final Level level; // CraftBukkit - public // Youer - vanilla type kept for mod mixins; serverLevel() gives the ServerLevel
      private @Nullable Supplier<FullChunkStatus> fullStatus;
      private LevelChunk.@Nullable PostLoadProcessor postLoad;
      private final Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections;
@@ -74,17 +74,15 @@
      public LevelChunk(Level level, ChunkPos pos) {
          this(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0L, null, null, null);
      }
-@@ -111,8 +_,8 @@
+@@ -111,7 +_,7 @@
          LevelChunk.@Nullable PostLoadProcessor postLoad,
          @Nullable BlendingData blendingData
      ) {
 -        super(pos, upgradeData, level, level.palettedContainerFactory(), inhabitedTime, sections, blendingData);
--        this.level = level;
 +        super(pos, upgradeData, level, PalettedContainerFactory.create(net.minecraft.server.MinecraftServer.getServer().registryAccess()), inhabitedTime, sections, blendingData); // Paper - Anti-Xray - The world isn't ready yet, use server singleton for registry
-+        this.level = (ServerLevel) level; // CraftBukkit - type
+         this.level = level;
          this.gameEventListenerRegistrySections = new Int2ObjectOpenHashMap<>();
  
-         for (Heightmap.Types type : Heightmap.Types.values()) {
 @@ -124,6 +_,14 @@
          this.postLoad = postLoad;
          this.blockTicks = blockTicks;
@@ -363,10 +361,10 @@
 +            if (this.needsDecoration) {
 +                this.needsDecoration = false;
 +                java.util.Random random = new java.util.Random();
-+                random.setSeed(this.level.getSeed());
++                random.setSeed(this.serverLevel().getSeed());
 +                long xRand = random.nextLong() / 2L * 2L + 1L;
 +                long zRand = random.nextLong() / 2L * 2L + 1L;
-+                random.setSeed((long)this.chunkPos.x() * xRand + (long)this.chunkPos.z() * zRand ^ this.level.getSeed());
++                random.setSeed((long)this.chunkPos.x() * xRand + (long)this.chunkPos.z() * zRand ^ this.serverLevel().getSeed());
 +
 +                org.bukkit.World world = this.level.getWorld();
 +                if (world != null) {
@@ -440,6 +438,19 @@
                  }
              });
          }
+@@ -553,6 +_,12 @@
+         return this.level;
+     }
+ 
++    // Youer start - level is typed Level for mod mixins; a LevelChunk always belongs to a ServerLevel here
++    public ServerLevel serverLevel() {
++        return (ServerLevel) this.level;
++    }
++    // Youer end
++
+     public Map<BlockPos, BlockEntity> getBlockEntities() {
+         return this.blockEntities;
+     }
 @@ -591,6 +_,7 @@
  
          this.pendingBlockEntities.clear();
