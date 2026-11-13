@@ -24,15 +24,12 @@
              Predicate<CommandSourceStack> requirement = node.getRequirement();
              return !requirement.test(this.noPermissionSource);
          }
-@@ -190,6 +_,11 @@
+@@ -190,6 +_,8 @@
      private final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
  
      public Commands(Commands.CommandSelection commandSelection, CommandBuildContext context) {
-+        // Paper start - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
-+        this(commandSelection, context, false);
-+    }
-+    public Commands(final Commands.CommandSelection commandSelection, final CommandBuildContext context, final boolean modern) {
-+        // Paper end - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
++        final boolean modern = Boolean.TRUE.equals(MODERN.get()); // Paper - Brigadier API // Youer
++        MODERN.remove(); // Youer
          AdvancementCommands.register(this.dispatcher);
          AttributeCommand.register(this.dispatcher, context);
          ExecuteCommand.register(this.dispatcher, context);
@@ -59,7 +56,7 @@
              PerfCommand.register(this.dispatcher);
              SaveAllCommand.register(this.dispatcher);
              SaveOffCommand.register(this.dispatcher);
-@@ -297,13 +_,59 @@
+@@ -297,16 +_,74 @@
              StopCommand.register(this.dispatcher);
              TransferCommand.register(this.dispatcher);
              WhitelistCommand.register(this.dispatcher);
@@ -120,6 +117,21 @@
          this.dispatcher.setConsumer(ExecutionCommandSource.resultConsumer());
      }
  
++    // Paper start - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
++    // Youer start - mods select the first "<init>" and inject into the vanilla two-argument constructor, so it is
++    // declared first and holds the body; the modern flag reaches it through this thread-local
++    private static final ThreadLocal<Boolean> MODERN = new ThreadLocal<>();
++
++    public Commands(final Commands.CommandSelection commandSelection, final CommandBuildContext context, final boolean modern) {
++        MODERN.set(modern);
++        this(commandSelection, context);
++    }
++    // Youer end
++    // Paper end - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
++
+     public static <S> ParseResults<S> mapSource(ParseResults<S> parse, UnaryOperator<S> sourceOperator) {
+         CommandContextBuilder<S> context = parse.getContext();
+         CommandContextBuilder<S> source = context.withSource(sourceOperator.apply(context.getSource()));
 @@ -323,7 +_,24 @@
      }
  
