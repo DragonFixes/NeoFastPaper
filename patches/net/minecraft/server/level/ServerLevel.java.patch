@@ -93,7 +93,7 @@
      private final GameEventDispatcher gameEventDispatcher;
      public boolean noSave;
      private final SleepStatus sleepStatus;
-@@ -217,45 +_,498 @@
+@@ -217,45 +_,525 @@
      private boolean handlingTick;
      private final List<CustomSpawner> customSpawners;
      private @Nullable EnderDragonFight dragonFight;
@@ -104,6 +104,20 @@
      private final StructureCheck structureCheck;
      private final boolean tickTime;
      private final LevelDebugSynchronizers debugSynchronizers = new LevelDebugSynchronizers(this);
+-
+-    public ServerLevel(
+-        MinecraftServer server,
+-        Executor executor,
+-        LevelStorageSource.LevelStorageAccess levelStorage,
+-        ServerLevelData levelData,
+-        ResourceKey<Level> dimension,
+-        LevelStem levelStem,
+-        boolean isDebug,
+-        long biomeZoomSeed,
+-        List<CustomSpawner> customSpawners,
+-        boolean tickTime
+-    ) {
+-        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates());
 +    // NeoForge: If present, this level uses its own seed instead of the server's global seed
 +    private final java.util.OptionalLong seedOverride;
 +    /// {@return the override for the seed, specified in the [LevelStem] this level was constructed from}, if any
@@ -497,18 +511,35 @@
 +        this.playerTickingChunks.remove((LevelChunk)chunkHolder.getCurrentChunk());
 +    }
 +    // Paper end - chunk tick iteration
- 
-     public ServerLevel(
--        MinecraftServer server,
--        Executor executor,
--        LevelStorageSource.LevelStorageAccess levelStorage,
--        ServerLevelData levelData,
--        ResourceKey<Level> dimension,
--        LevelStem levelStem,
--        boolean isDebug,
--        long biomeZoomSeed,
--        List<CustomSpawner> customSpawners,
--        boolean tickTime
++
++    // Youer start - vanilla constructor for mods that create their own levels. The level data argument is
++    // unused: per-world data comes from PaperLevelOverrides, loaded as PaperWorldLoader does for a custom dimension.
++    public ServerLevel(
++            MinecraftServer server,
++            Executor executor,
++            LevelStorageSource.LevelStorageAccess levelStorage,
++            net.minecraft.world.level.storage.ServerLevelData levelData,
++            ResourceKey<Level> dimension,
++            LevelStem levelStem,
++            boolean isDebug,
++            long biomeZoomSeed,
++            List<CustomSpawner> customSpawners,
++            boolean tickTime
++    ) {
++        String bukkitName = server.storageSource.getLevelId() + "_" + dimension.identifier().getNamespace() + "_" + dimension.identifier().getPath();
++        this(
++                server, executor, levelStorage, server.getWorldGenSettings(), dimension, levelStem, isDebug, biomeZoomSeed, customSpawners, tickTime,
++                net.minecraft.core.registries.Registries.levelToLevelStem(dimension),
++                org.bukkit.World.Environment.CUSTOM,
++                null,
++                null,
++                new SavedDataStorage(levelStorage.getDimensionPath(dimension).resolve(net.minecraft.world.level.storage.LevelResource.DATA.id()), server.getFixerUpper(), server.registryAccess()),
++                io.papermc.paper.world.PaperWorldLoader.loadWorldData(server, dimension, bukkitName)
++        );
++    }
++    // Youer end
++
++    public ServerLevel(
 +            MinecraftServer server,
 +            Executor executor,
 +            LevelStorageSource.LevelStorageAccess levelStorage,
@@ -527,8 +558,7 @@
 +            SavedDataStorage savedDataStorage,
 +            io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
 +            // Paper end - add parameters
-     ) {
--        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates());
++    ) {
 +        // NeoForge: set seed override asap because things like the chunk cache constructor check level.getSeed()
 +        this.seedOverride = levelStem.seedOverride();
 +        biomeZoomSeed = net.minecraft.util.ExtraCodecs.fromOptionalLong.apply(levelStem.seedOverride()).map(net.minecraft.world.level.biome.BiomeManager::obfuscateSeed).orElse(biomeZoomSeed);

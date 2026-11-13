@@ -429,7 +429,7 @@
      }
  
      protected abstract boolean initServer() throws IOException;
-@@ -388,15 +_,15 @@
+@@ -388,15 +_,24 @@
          };
      }
  
@@ -447,10 +447,19 @@
 +        io.papermc.paper.world.PaperWorldLoader loader = io.papermc.paper.world.PaperWorldLoader.create(this, this.storageSource.getLevelId());
 +        loader.loadInitialWorlds();
 +        // Paper end - rework world loading process
++        // Youer start - mods inject at the tail of createLevels to add their own levels with levels.put,
++        // so the map is mutable while it runs
++        this.levels = Maps.newLinkedHashMap(this.levels);
++        try {
++            this.createLevels();
++        } finally {
++            this.levels = Collections.unmodifiableMap(this.levels);
++        }
++        // Youer end
          if (profiledDuration != null) {
              profiledDuration.finish(true);
          }
-@@ -410,33 +_,150 @@
+@@ -410,33 +_,155 @@
          }
      }
  
@@ -483,11 +492,15 @@
      protected void forceDifficulty() {
      }
  
--    protected void createLevels() {
++    // Youer start - vanilla hook kept for mod mixins; PaperWorldLoader has already created the configured levels
+     protected void createLevels() {
 -        ServerLevelData levelData = this.worldData.overworldData();
 -        boolean isDebug = this.worldData.isDebugWorld();
 -        Registry<LevelStem> dimensions = this.registries.compositeAccess().lookupOrThrow(Registries.LEVEL_STEM);
 -        WorldOptions worldOptions = this.worldGenSettings.options();
++    }
++    // Youer end
++
 +    // Paper start - rework world loading process
 +    public void createLevel(
 +            LevelStem levelStem,
