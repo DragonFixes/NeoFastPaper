@@ -8,11 +8,23 @@
  import net.minecraft.world.level.block.Blocks;
  import net.minecraft.world.level.block.NetherPortalBlock;
  import net.minecraft.world.level.block.state.BlockState;
-@@ -39,17 +_,63 @@
+@@ -38,18 +_,75 @@
+         this.level = level;
      }
  
++    // Youer start - one-shot search radius from the portal event, consumed by the vanilla overload below
++    public int searchRadiusOverride = -1;
++    // Youer end
++
      public Optional<BlockPos> findClosestPortalPosition(BlockPos approximateExitPos, boolean toNether, WorldBorder worldBorder) {
 +        // CraftBukkit start
++        // Youer start - honour the portal event's search radius when one was staged
++        int radius = this.searchRadiusOverride;
++        this.searchRadiusOverride = -1;
++        if (radius >= 0) {
++            return findClosestPortalPosition(approximateExitPos, worldBorder, radius);
++        }
++        // Youer end
 +        return findClosestPortalPosition(approximateExitPos, worldBorder, toNether ? 16 : 128); // Search Radius
 +    }
 +
