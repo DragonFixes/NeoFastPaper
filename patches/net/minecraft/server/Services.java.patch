@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/Services.java
 +++ b/net/minecraft/server/Services.java
-@@ -17,16 +_,50 @@
+@@ -17,16 +_,75 @@
      ServicesKeySet servicesKeySet,
      GameProfileRepository profileRepository,
      UserNameToIdResolver nameToIdCache,
@@ -27,7 +27,32 @@
 +    }
 +    // Paper end - add paper configuration files
 +
++    // Youer start - dedicated server startup calls the vanilla two-argument create() so mod mixins targeting
++    // Main.main's Services.create(MinecraftServicesDiscoveryService, File) call still find it; the Paper
++    // arguments are staged here beforehand and consumed by that call.
++    private record PendingPaperCreate(File userCacheFile, joptsimple.OptionSet options) {}
++
++    private static @Nullable PendingPaperCreate pendingPaperCreate;
++
++    public static void preparePaperCreate(File userCacheFile, joptsimple.OptionSet options) {
++        pendingPaperCreate = new PendingPaperCreate(userCacheFile, options);
++    }
++    // Youer end
++
 +    public static Services create(MinecraftServicesDiscoveryService serviceAccess, File nameCacheDir) { // Youer - keep the vanilla/NeoForge entry point for the client and mods
++        // Youer start - consume Paper arguments staged by preparePaperCreate
++        PendingPaperCreate pending = pendingPaperCreate;
++        if (pending != null) {
++            pendingPaperCreate = null;
++            try {
++                return create(serviceAccess, nameCacheDir, pending.userCacheFile(), pending.options());
++            } catch (RuntimeException e) {
++                throw e;
++            } catch (Exception e) {
++                throw new RuntimeException("Failed to create Paper services", e);
++            }
++        }
++        // Youer end
          SessionService sessionService = serviceAccess.createMinecraftSessionService();
          GameProfileRepository profileRepository = serviceAccess.createProfileRepository();
 -        UserNameToIdResolver profileCache = new CachedUserNameToIdResolver(profileRepository, new File(nameCacheDir, "usercache.json"));
