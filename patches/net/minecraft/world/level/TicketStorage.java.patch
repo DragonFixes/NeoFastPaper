@@ -18,7 +18,7 @@
  import java.util.function.BiConsumer;
  import java.util.function.Predicate;
  import net.minecraft.SharedConstants;
-@@ -30,26 +_,42 @@
+@@ -30,26 +_,61 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
@@ -38,6 +38,25 @@
      );
 -    public final Long2ObjectOpenHashMap<List<Ticket>> tickets;
 +    // Paper - rewrite chunk system
++    // Youer start - tickets live in Moonrise's chunk holder manager; mods still read this vanilla field per
++    // position (LimitedChunks: tickets.get(pos), then removeTicket), so point lookups read through to it.
++    // Iteration and bulk operations see an empty map.
++    private final Long2ObjectOpenHashMap<List<Ticket>> tickets = new Long2ObjectOpenHashMap<>() {
++        @Override
++        public List<Ticket> get(final long key) {
++            if (TicketStorage.this.chunkMap == null) {
++                return null;
++            }
++            final List<Ticket> atPos = TicketStorage.this.getTickets(key);
++            return atPos.isEmpty() ? null : atPos;
++        }
++
++        @Override
++        public boolean containsKey(final long key) {
++            return this.get(key) != null;
++        }
++    };
++    // Youer end
      private final Long2ObjectOpenHashMap<List<Ticket>> deactivatedTickets;
 -    private LongSet chunksWithForcedTickets = new LongOpenHashSet();
 +    // Paper - rewrite chunk system
