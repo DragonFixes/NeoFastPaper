@@ -28,8 +28,7 @@
 +
      public static void bootStrap() {
          addDefaultInteractions(EMPTY);
--        EMPTY.put(Items.POTION, (var0, level, pos, player, hand, itemInHand) -> {
-+        EMPTY.put(Items.POTION, (var0, level, pos, player, hand, itemInHand, hitDirection) -> { // Paper - add hitDirection
+         EMPTY.put(Items.POTION, (var0, level, pos, player, hand, itemInHand) -> {
              PotionContents potion = itemInHand.get(DataComponents.POTION_CONTENTS);
              if (potion != null && potion.is(Potions.WATER)) {
                  if (!level.isClientSide()) {
@@ -47,25 +46,15 @@
                      level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                      level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
                  }
-@@ -67,7 +_,7 @@
-         addDefaultInteractions(WATER);
-         WATER.put(
-             Items.BUCKET,
--            (state, level, pos, player, hand, itemInHand) -> fillBucket(
-+            (state, level, pos, player, hand, itemInHand, hitDirection) -> fillBucket( // Paper - add hitDirection
-                 state,
-                 level,
-                 pos,
-@@ -76,23 +_,28 @@
+@@ -76,16 +_,21 @@
                  itemInHand,
                  new ItemStack(Items.WATER_BUCKET),
                  s -> s.getValue(LayeredCauldronBlock.LEVEL) == 3,
 -                SoundEvents.BUCKET_FILL
-+                SoundEvents.BUCKET_FILL, hitDirection // Paper - add hitDirection
++                SoundEvents.BUCKET_FILL, CauldronInteraction.hitDirection() // Youer // Paper - add hitDirection
              )
          );
--        WATER.put(Items.GLASS_BOTTLE, (state, level, pos, player, hand, itemInHand) -> {
-+        WATER.put(Items.GLASS_BOTTLE, (state, level, pos, player, hand, itemInHand, hitDirection) -> { // Paper - add hitDirection
+         WATER.put(Items.GLASS_BOTTLE, (state, level, pos, player, hand, itemInHand) -> {
              if (!level.isClientSide()) {
 +                // CraftBukkit start
 +                if (!LayeredCauldronBlock.lowerFillLevel(state, level, pos, player, CauldronLevelChangeEvent.ChangeReason.BOTTLE_FILL)) {
@@ -80,14 +69,6 @@
 +                // LayeredCauldronBlock.lowerFillLevel(state, level, pos); // CraftBukkit
                  level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
                  level.gameEvent(null, GameEvent.FLUID_PICKUP, pos);
-             }
- 
-             return InteractionResult.SUCCESS;
-         });
--        WATER.put(Items.POTION, (state, level, pos, player, hand, itemInHand) -> {
-+        WATER.put(Items.POTION, (state, level, pos, player, hand, itemInHand, hitDirection) -> { // Paper - add hitDirection
-             if (state.getValue(LayeredCauldronBlock.LEVEL) == 3) {
-                 return InteractionResult.TRY_WITH_EMPTY_HAND;
              }
 @@ -100,10 +_,15 @@
              PotionContents potion = itemInHand.get(DataComponents.POTION_CONTENTS);
@@ -106,30 +87,21 @@
                      level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
                      level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
                  }
-@@ -118,14 +_,14 @@
-         Items.DYED_SHULKER_BOX.forEach(dyedShulkerBox -> WATER.put(dyedShulkerBox, CauldronInteractions::shulkerBoxInteraction));
+@@ -119,7 +_,7 @@
          LAVA.put(
              Items.BUCKET,
--            (state, level, pos, player, hand, itemInHand) -> fillBucket(
+             (state, level, pos, player, hand, itemInHand) -> fillBucket(
 -                state, level, pos, player, hand, itemInHand, new ItemStack(Items.LAVA_BUCKET), var0x -> true, SoundEvents.BUCKET_FILL_LAVA
-+            (state, level, pos, player, hand, itemInHand, hitDirection) -> fillBucket(
-+                state, level, pos, player, hand, itemInHand, new ItemStack(Items.LAVA_BUCKET), var0x -> true, SoundEvents.BUCKET_FILL_LAVA, hitDirection // Paper - add hitDirection
++                state, level, pos, player, hand, itemInHand, new ItemStack(Items.LAVA_BUCKET), var0x -> true, SoundEvents.BUCKET_FILL_LAVA, CauldronInteraction.hitDirection() // Youer // Paper - add hitDirection
              )
          );
          addDefaultInteractions(LAVA);
-         POWDER_SNOW.put(
-             Items.BUCKET,
--            (state, level, pos, player, hand, itemInHand) -> fillBucket(
-+            (state, level, pos, player, hand, itemInHand, hitDirection) -> fillBucket(
-                 state,
-                 level,
-                 pos,
 @@ -134,7 +_,7 @@
                  itemInHand,
                  new ItemStack(Items.POWDER_SNOW_BUCKET),
                  s -> s.getValue(LayeredCauldronBlock.LEVEL) == 3,
 -                SoundEvents.BUCKET_FILL_POWDER_SNOW
-+                SoundEvents.BUCKET_FILL_POWDER_SNOW, hitDirection // Paper - add hitDirection
++                SoundEvents.BUCKET_FILL_POWDER_SNOW, CauldronInteraction.hitDirection() // Youer // Paper - add hitDirection
              )
          );
          addDefaultInteractions(POWDER_SNOW);
@@ -228,42 +200,17 @@
              level.playSound(null, pos, soundEvent, SoundSource.BLOCKS, 1.0F, 1.0F);
              level.gameEvent(null, GameEvent.FLUID_PLACE, pos);
          }
-@@ -191,21 +_,23 @@
-     }
- 
-     public static InteractionResult fillWaterInteraction(
--        BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand
-+        BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
-     ) {
-         return emptyBucket(
-             level, pos, player, hand, itemInHand, Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3), SoundEvents.BUCKET_EMPTY
+@@ -198,7 +_,9 @@
          );
      }
  
 -    public static InteractionResult fillLavaInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand) {
 +    public static InteractionResult fillLavaInteraction(
-+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
++            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand
 +    ) {
          return isUnderWater(level, pos)
              ? InteractionResult.CONSUME
              : emptyBucket(level, pos, player, hand, itemInHand, Blocks.LAVA_CAULDRON.defaultBlockState(), SoundEvents.BUCKET_EMPTY_LAVA);
-     }
- 
-     public static InteractionResult fillPowderSnowInteraction(
--        BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand
-+        BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
-     ) {
-         return isUnderWater(level, pos)
-             ? InteractionResult.CONSUME
-@@ -221,7 +_,7 @@
-     }
- 
-     public static InteractionResult shulkerBoxInteraction(
--        BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand
-+        BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
-     ) {
-         Block block = Block.byItem(itemInHand.getItem());
-         if (!(block instanceof ShulkerBoxBlock)) {
 @@ -229,41 +_,59 @@
          }
  
@@ -285,7 +232,7 @@
  
 -    public static InteractionResult bannerInteraction(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand) {
 +    public static InteractionResult bannerInteraction(
-+            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
++            BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand
 +    ) {
          BannerPatternLayers patterns = itemInHand.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
          if (patterns.layers().isEmpty()) {
@@ -310,7 +257,7 @@
      }
  
 -    public static InteractionResult dyedItemIteration(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand) {
-+    public static InteractionResult dyedItemIteration(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand, final net.minecraft.core.Direction hitDirection // Paper - add hitDirection
++    public static InteractionResult dyedItemIteration(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack itemInHand
 +    ) {
          if (!itemInHand.has(DataComponents.DYED_COLOR)) {
              return InteractionResult.TRY_WITH_EMPTY_HAND;
