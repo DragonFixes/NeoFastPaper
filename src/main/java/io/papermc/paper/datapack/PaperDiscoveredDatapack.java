@@ -64,6 +64,8 @@ public class PaperDiscoveredDatapack implements DiscoveredDatapack {
 
     @Override
     public DatapackSource getSource() {
-        return PACK_SOURCES.get(this.pack.location().source());
+        // NeoForge registers mod data packs under its own PackSource instances, which have no Paper
+        // counterpart; the API is non-null, so they report the generic default source
+        return PACK_SOURCES.getOrDefault(this.pack.location().source(), DatapackSource.DEFAULT);
     }
 }
