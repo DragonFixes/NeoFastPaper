@@ -50,3 +50,6 @@ build
 /.workbuddy/
 **/paper-patch/
 /.vscode/
+
+# log files
+**.log
