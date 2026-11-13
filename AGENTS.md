@@ -1,0 +1,62 @@
+> **Note:** This file was written specifically for Claude (Claude Code), so
+> some wording may not fit other agents exactly — e.g. Claude-specific tool
+> names, skills, or features. Interpret those in terms of your own equivalents.
+>
+> The master copy of the global rules these instructions build on lives at
+> `{USER HOME}/.claude/CLAUDE.md` (e.g. `C:\Users\<user>\.claude\CLAUDE.md`).
+> Read it as well; rules there apply unless this file overrides them.
+
+# Youer (26.3 branch)
+
+Youer is a NeoForge server with Paper, Purpur and CraftBukkit merged in. On
+this branch the Gradle project for the server is `:neoforge`
+(`projects/youer`), built with JDK 25.
+
+## Editing Minecraft sources
+
+`projects/youer/src` is generated from `patches/` and is not tracked. Edit
+the source there, then regenerate the patches, then build:
+
+```powershell
+.\gradlew.bat :neoforge:genPatches --offline
+.\gradlew.bat :neoforge:youerJar --no-configuration-cache   # the configuration cache fails this build
+```
+
+Run `.\gradlew.bat setup` first on a fresh checkout. Commit the changed
+`patches/**` files, not `projects/youer/src`. The server jar lands in
+`projects/youer/build/libs/youer-26.3-<commit>-server.jar`. The `<commit>`
+is the commit HEAD was on when Gradle configured, so it can look out of date.
+Pick the newest file by modification time.
+
+## Mod compatibility
+
+Most mod crashes come from a mixin whose target a Paper or CraftBukkit patch
+changed: a removed or renamed method, a changed signature, an anonymous class
+that got renumbered, a call moved into a lambda, or a field whose type changed.
+Fix these in Youer by putting back the vanilla shape. Route Paper's extra
+state through a thread-local or a field, and declare the vanilla member first,
+because name-only mixin selectors match the first one. Check the result with
+`javap -c` on `projects/youer/build/classes` before booting.
+
+## Testing
+
+Test every change on the test modpack. Booting to `Done` is not enough.
+
+1. Copy `mods` and `config` from the CurseForge instance
+   `{USERPROFILE}\curseforge\minecraft\Instances\M+E 4Ever (NF) (SRV) (T)`
+   into a throwaway server folder. Never run the server from the instance
+   itself.
+2. Remove `mods\StreamlineCore\modules\StreamlineDiscord-*.jar` and
+   `mods\StreamlineCore\module-resources\streamline-discord` from the copy.
+   They hold a live Discord bot token. Never open those files.
+3. Copy in the newest server jar, accept the EULA, and start it with JDK 25.
+4. **Have a test player connect and do stuff while testing.** Walk and fly
+   around to load new chunks, break and place blocks, open containers, and
+   use a nether portal. Disconnect and reconnect. Many crashes only happen
+   when a player joins or plays. A LimitedChunks crash on the first world
+   tick after a join was missed by boots that only reached `Done`.
+5. Let it run for a few minutes, then `stop` from the console and check
+   `logs\latest.log` and `crash-reports\` for errors, not just the exit code.
+
+Check spark with `spark tps`. Do not run `spark health` or `spark profiler`
+during tests: they upload a public report to spark.lucko.me.
