@@ -55,7 +55,8 @@ public class RamBarTask extends BossBarTask {
 
         this.allocated = heap.getCommitted();
         this.used = heap.getUsed();
-        this.xmx = heap.getMax();
+        // getMax() is -1 when no -Xmx limit is set; committed memory is the closest meaningful ceiling then
+        this.xmx = heap.getMax() > 0 ? heap.getMax() : heap.getCommitted();
         this.xms = heap.getInit();
         this.percent = Math.max(Math.min((float) this.used / this.xmx, 1.0F), 0.0F);
 
