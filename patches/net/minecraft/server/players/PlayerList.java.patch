@@ -307,7 +307,7 @@
      public void addWorldborderListener(ServerLevel level) {
          level.getWorldBorder().addListener(new BorderChangeListener() {
              @Override
-@@ -293,64 +_,151 @@
+@@ -293,64 +_,171 @@
      }
  
      protected void save(ServerPlayer player) {
@@ -328,11 +328,31 @@
      }
  
 -    public void remove(ServerPlayer player) {
-+    public net.kyori.adventure.text.@Nullable Component remove(ServerPlayer player) {
-+        // Paper start - Fix kick event leave message not being sent
-+        return this.remove(player, net.kyori.adventure.text.Component.translatable("multiplayer.player.left", net.kyori.adventure.text.format.NamedTextColor.YELLOW, io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage ? player.getBukkitEntity().displayName() : io.papermc.paper.adventure.PaperAdventure.asAdventure(player.getDisplayName())));
++    // Youer start - mods select "remove" by name and expect the vanilla void remove(ServerPlayer), so every
++    // disconnect passes through it; the Paper leave message goes in and the quit message comes out via fields
++    private net.kyori.adventure.text.@Nullable Component pendingLeaveMessage;
++    private net.kyori.adventure.text.@Nullable Component lastQuitMessage;
++
++    public net.kyori.adventure.text.@Nullable Component removeAndGetQuitMessage(ServerPlayer player, net.kyori.adventure.text.@Nullable Component leaveMessage) {
++        this.pendingLeaveMessage = leaveMessage;
++        try {
++            this.remove(player);
++            return this.lastQuitMessage;
++        } finally {
++            this.pendingLeaveMessage = null;
++            this.lastQuitMessage = null;
++        }
 +    }
-+    public net.kyori.adventure.text.@Nullable Component remove(final ServerPlayer player, final net.kyori.adventure.text.Component leaveMessage) {
++    // Youer end
++
++    public void remove(ServerPlayer player) { // Youer - vanilla signature
++        // Paper start - Fix kick event leave message not being sent
++        net.kyori.adventure.text.Component leaveMessage = this.pendingLeaveMessage; // Youer
++        this.pendingLeaveMessage = null; // Youer
++        if (leaveMessage == null) leaveMessage = net.kyori.adventure.text.Component.translatable("multiplayer.player.left", net.kyori.adventure.text.format.NamedTextColor.YELLOW, io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage ? player.getBukkitEntity().displayName() : io.papermc.paper.adventure.PaperAdventure.asAdventure(player.getDisplayName())); // Youer
++        this.lastQuitMessage = this.removeWithLeaveMessage(player, leaveMessage); // Youer
++    }
++    private net.kyori.adventure.text.@Nullable Component removeWithLeaveMessage(final ServerPlayer player, final net.kyori.adventure.text.Component leaveMessage) { // Youer - not named remove, so mod selectors for "remove" match only the vanilla method
 +        // Paper end - Fix kick event leave message not being sent
 +        org.purpurmc.purpur.task.BossBarTask.removeFromAll(player.getBukkitEntity()); // Purpur - Implement TPSBar
 +        net.neoforged.neoforge.event.EventHooks.firePlayerLoggedOut(player);
