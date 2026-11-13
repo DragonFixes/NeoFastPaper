@@ -209,7 +209,7 @@
                  }
  
                  return true;
-@@ -387,31 +_,46 @@
+@@ -387,31 +_,54 @@
          float health = this.getHealth();
          health -= dmg;
          if (health <= 0.5F) {
@@ -231,14 +231,24 @@
 -        result.set(DataComponents.CUSTOM_NAME, this.getCustomName());
 -        Block.popResource(this.level(), this.blockPosition(), result);
 -        this.brokenByAnything(level, source);
+-    }
+-
+-    private void brokenByAnything(ServerLevel level, DamageSource source) {
 +        if (level.purpurConfig.persistentDroppableEntityDisplayNames) // Purpur - Apply display names from item forms of entities to entities and vice versa
 +            result.set(DataComponents.CUSTOM_NAME, this.getCustomName());
 +        this.deathDropItems = new java.util.ArrayList<>(); // Paper
 +        this.deathDropItems.add(new DefaultDrop(result, stack -> Block.popResource(this.level(), this.blockPosition(), stack))); // CraftBukkit - add to drops // Paper - Restore vanilla drops behavior
 +        return this.brokenByAnything(level, source); // Paper
-     }
- 
--    private void brokenByAnything(ServerLevel level, DamageSource source) {
++    }
++
++    // Youer start - deferred equipment drop. Mods select "brokenByAnything" by name and target its
++    // Block.popResource call; Paper defers that drop past EntityDeathEvent, so the call lives in this
++    // overload. It is declared before the main method so a first-match selector finds it.
++    private void brokenByAnything(ItemStack stack) {
++        Block.popResource(this.level(), this.blockPosition().above(), stack);
++    }
++    // Youer end
++
 +    private org.bukkit.event.entity.EntityDeathEvent brokenByAnything(ServerLevel level, DamageSource source) { // Paper
          this.playBrokenSound();
 +        if (this.deathDropItems == null) this.deathDropItems = new java.util.ArrayList<>(); // Paper
@@ -250,7 +260,7 @@
 +            ItemStack itemStack = this.equipment.get(slot); // Paper
              if (!itemStack.isEmpty() && !EnchantmentHelper.has(itemStack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
 -                Block.popResource(this.level(), this.blockPosition().above(), itemStack);
-+                this.deathDropItems.add(new DefaultDrop(itemStack, stack -> Block.popResource(this.level(), this.blockPosition().above(), stack))); // CraftBukkit - add to drops // Paper - Restore vanilla drops behavior; mirror so we can destroy it later - though this call site was safe & spawn drops correctly}
++                this.deathDropItems.add(new DefaultDrop(itemStack, stack -> this.brokenByAnything(stack))); // CraftBukkit // Youer - drop through the brokenByAnything overload - add to drops // Paper - Restore vanilla drops behavior; mirror so we can destroy it later - though this call site was safe & spawn drops correctly}
              }
          }
 +        // Paper start - call EntityDeathEvent
