@@ -76,7 +76,7 @@
      public static final BlockPos END_SPAWN_POINT = new BlockPos(100, 50, 0);
      public static final IntProvider RAIN_DELAY = UniformInt.of(12000, 180000);
      public static final IntProvider RAIN_DURATION = UniformInt.of(12000, 24000);
-@@ -194,13 +_,12 @@
+@@ -194,13 +_,13 @@
      private static final int MAX_SCHEDULED_TICKS_PER_TICK = 65536;
      private static final AtomicInteger ENTITY_COUNTER = new AtomicInteger();
      private final List<ServerPlayer> players = Lists.newArrayList();
@@ -90,6 +90,7 @@
      private final ServerWaypointManager waypointManager;
      private EnvironmentAttributeSystem environmentAttributes;
 -    public final PersistentEntitySectionManager<Entity> entityManager;
++    public final net.minecraft.world.level.entity.PersistentEntitySectionManager<Entity> entityManager = com.mohistmc.youer.util.InertEntitySectionManager.create(); // Youer - vanilla field for mod accessors; Paper keeps entities elsewhere
      private final GameEventDispatcher gameEventDispatcher;
      public boolean noSave;
      private final SleepStatus sleepStatus;
