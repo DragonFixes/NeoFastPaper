@@ -97,9 +97,15 @@ public class YouerModsInventory implements Container {
         return this.container.stillValid(p_18946_);
     }
 
+    /**
+     * Reads the menu's slots directly. This must not call {@code broadcastChanges()}: plugins read
+     * contents from inside {@code InventoryOpenEvent}, which fires before the client has been told
+     * the menu exists. A broadcast at that point sends the menu's first sync packets to a client
+     * that drops them as belonging to an unknown container, and menus that sync once on open
+     * (AE2 terminals, for example) then never show their contents.
+     */
     @Override
     public List<ItemStack> getContents() {
-        container.broadcastChanges();
         List<ItemStack> contents = new ArrayList<>(container.slots.size());
         for (Slot slot : container.slots) {
             contents.add(slot.getItem());
