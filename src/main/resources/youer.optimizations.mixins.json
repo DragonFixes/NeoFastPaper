@@ -6,7 +6,8 @@
   "mixins": [
     "ae2.CompositeStorageMixin",
     "ae2.CompositeStorageInventoryCacheMixin",
-    "ae2.MEInventoryHandlerMixin"
+    "ae2.MEInventoryHandlerMixin",
+    "toms.InventoryConnectorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

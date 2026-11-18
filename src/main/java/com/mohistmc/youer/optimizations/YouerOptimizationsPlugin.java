@@ -63,6 +63,18 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
                             Set.of("partitionList:Lappeng/util/prioritylist/IPartitionList;",
                                     "partitionListMode:Lappeng/api/config/IncludeExclude;"),
                             Set.of("isPreferredStorageFor (Lappeng/api/stacks/AEKey;Lappeng/api/networking/security/IActionSource;)Z"))
+            )),
+            "toms-sophisticated-controller", new Group(List.of("toms_storage", "sophisticatedcore"), List.of(
+                    new ClassCheck("com.tom.storagemod.block.entity.InventoryConnectorBlockEntity",
+                            Set.of(),
+                            Set.of("detectTouchingInventories ()V"),
+                            Map.of("detectTouchingInventories ()V", Set.of("java/util/Map.forEach (Ljava/util/function/BiConsumer;)V"))),
+                    new ClassCheck("net.p3pp3rf1y.sophisticatedcore.controller.ControllerBlockEntityBase",
+                            Set.of(),
+                            Set.of("isStorageConnected (Lnet/minecraft/core/BlockPos;)Z")),
+                    new ClassCheck("net.p3pp3rf1y.sophisticatedcore.controller.IControllableStorage",
+                            Set.of(),
+                            Set.of("getControlledStorageBlockPos ()Lnet/minecraft/core/BlockPos;"))
             ))
     );
 
@@ -70,7 +82,8 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
     private static final Map<String, String> MIXIN_GROUPS = Map.of(
             "ae2.CompositeStorageMixin", "ae2-storage-bus",
             "ae2.CompositeStorageInventoryCacheMixin", "ae2-storage-bus",
-            "ae2.MEInventoryHandlerMixin", "ae2-storage-bus"
+            "ae2.MEInventoryHandlerMixin", "ae2-storage-bus",
+            "toms.InventoryConnectorMixin", "toms-sophisticated-controller"
     );
 
     private final Map<String, Boolean> groupResults = new HashMap<>();
