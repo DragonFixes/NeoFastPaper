@@ -30,7 +30,7 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
     private static final Logger LOGGER = LogManager.getLogger("Youer");
 
     /** AE2 releases whose storage classes match what the AE2 mixins were written against. */
-    private static final Set<String> AE2 = Set.of("26.3.2-alpha");
+    private static final Set<String> AE2 = Set.of("26.3.1-alpha", "26.3.2-alpha");
 
     /** Required mod id and accepted versions, per mixin (class name relative to the mixin package). */
     private static final Map<String, Map<String, Set<String>>> REQUIREMENTS = Map.of(
