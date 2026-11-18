@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ChunkHolder.java
 +++ b/net/minecraft/server/level/ChunkHolder.java
-@@ -29,28 +_,112 @@
+@@ -29,28 +_,113 @@
  import net.minecraft.world.level.lighting.LevelLightEngine;
  import org.jspecify.annotations.Nullable;
  
@@ -29,6 +29,7 @@
 -    private CompletableFuture<?> sendSync = CompletableFuture.completedFuture(null);
 -    private CompletableFuture<?> saveSync = CompletableFuture.completedFuture(null);
 -
++    private CompletableFuture<Void> pendingFullStateConfirmation = CompletableFuture.completedFuture(null); // Youer - vanilla field for mod accessors; Paper's chunk system never sets it, so it is always complete
 +    // Paper - rewrite chunk system
 +
 +    // Paper start - rewrite chunk system

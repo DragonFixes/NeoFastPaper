@@ -68,6 +68,12 @@ public class Main {
         if (System.getProperty("log4j2.configurationFile") == null) {
             System.setProperty("log4j2.configurationFile", "log4j2_youer.xml");
         }
+        // Chunky's unload-priority mixins hook vanilla ChunkHolder/ChunkMap code that Paper's chunk system replaces
+        // (both targets throw UnsupportedOperationException), so they can never apply; Chunky skips them when this
+        // is false. An explicit -Dchunky.boostUnloadPriority still wins.
+        if (System.getProperty("chunky.boostUnloadPriority") == null) {
+            System.setProperty("chunky.boostUnloadPriority", "false");
+        }
         System.out.println(" ");
         System.out.println(I18n.as("deployment.environment"));
         if (YouerConfigUtil.CHECK_LIBRARIES()) {
