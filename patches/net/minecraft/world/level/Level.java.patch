@@ -1280,7 +1280,7 @@
          return chunk.getBlockState(pos);
      }
  
-@@ -452,9 +_,18 @@
+@@ -452,41 +_,96 @@
      }
  
      public void addBlockEntityTicker(TickingBlockEntity ticker) {
@@ -1297,9 +1297,24 @@
 +    }
 +
      public void tickBlockEntities() {
++        if (!this.pendingFreshBlockEntities.isEmpty()) {
++            this.freshBlockEntities.addAll(this.pendingFreshBlockEntities);
++            this.pendingFreshBlockEntities.clear();
++        }
          this.tickingBlockEntities = true;
++        if (!this.freshBlockEntities.isEmpty()) {
++            // NeoForge's BlockEntity.onLoad() hook runs here, on the first block entity tick after the chunk is added.
++            // Only call onLoad() on BEs which have been fully added to the level, prevents crashes with BEs that
++            // were discarded due to incompatibility with the BlockState at their position
++            this.freshBlockEntities.forEach(blockEntity -> {
++                if (!blockEntity.isRemoved() && blockEntity.hasLevel()) {
++                    blockEntity.onLoad();
++                }
++            });
++            this.freshBlockEntities.clear();
++        }
          if (!this.pendingBlockEntityTickers.isEmpty()) {
-@@ -462,31 +_,62 @@
+             this.blockEntityTickers.addAll(this.pendingBlockEntityTickers);
              this.pendingBlockEntityTickers.clear();
          }
  
