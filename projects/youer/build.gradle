@@ -157,6 +157,9 @@ dependencies {
 
     compileOnly "org.jetbrains:annotations:${project.jetbrains_annotations_version}"
 
+    // Compile-only target of the mod optimization mixins (youer.optimizations.mixins.json); never shipped.
+    compileOnly('maven.modrinth:ae2:26.3.2-alpha') { transitive = false }
+
     userdevCompileOnly jarJar("io.github.llamalad7:mixinextras-neoforge:${project.mixin_extras_version}")
 
     userdevTestFixtures("net.neoforged.fancymodloader:junit-fml:${project.fancy_mod_loader_version}") {

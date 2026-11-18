@@ -28,6 +28,10 @@ dependencyResolutionManagement {
         maven { url = 'https://mohistmc.github.io/maven/'}
         maven { url = "https://repo.papermc.io/repository/maven-public/" }
         maven { url = "https://jitpack.io" }
+        maven {
+            url = 'https://api.modrinth.com/maven'
+            content { includeGroup 'maven.modrinth' }
+        }
     }
 }
 

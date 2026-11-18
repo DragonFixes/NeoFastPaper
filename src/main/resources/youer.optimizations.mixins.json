@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.mohistmc.youer.optimizations.mixin",
+  "plugin": "com.mohistmc.youer.optimizations.YouerOptimizationsPlugin",
+  "mixins": [
+    "ae2.CompositeStorageMixin",
+    "ae2.CompositeStorageInventoryCacheMixin",
+    "ae2.MEInventoryHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
