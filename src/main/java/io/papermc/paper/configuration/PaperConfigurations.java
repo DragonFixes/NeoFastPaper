@@ -95,7 +95,10 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
     static final String GLOBAL_CONFIG_FILE_NAME = "paper-global.yml";
     static final String WORLD_DEFAULTS_CONFIG_FILE_NAME = "paper-world-defaults.yml";
     static final String WORLD_CONFIG_FILE_NAME = "paper-world.yml";
-    public static final String CONFIG_DIR = "config";
+    // NeoForge owns the "config" folder for mod configs, so Paper's files live in their own folder.
+    public static final String CONFIG_DIR = "paper-config";
+    // Upstream Paper's config folder. Paper files found here are moved into CONFIG_DIR on startup.
+    private static final String UPSTREAM_CONFIG_DIR = "config";
     private static final String BACKUP_DIR ="legacy-backup";
 
     private static final String GLOBAL_HEADER = String.format("""
@@ -365,6 +368,7 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
     }
 
     public static PaperConfigurations setup(final Path legacyConfig, final Path configDir, final Path worldFolder, final File spigotConfig) throws Exception {
+        moveFromUpstreamConfigDir(configDir);
         final Path legacy = Files.isSymbolicLink(legacyConfig) ? Files.readSymbolicLink(legacyConfig) : legacyConfig;
         if (needsConverting(legacyConfig)) {
             final String legacyFileName = legacyConfig.getFileName().toString();
@@ -446,6 +450,53 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
                 ex.printStackTrace();
             }
         });
+    }
+
+    /**
+     * Moves Paper's files out of the upstream {@code config} folder into {@code configDir}. Only
+     * Paper's own files are touched, since the rest of {@code config} belongs to mods. A file that
+     * already exists in {@code configDir} is never overwritten; the copy in {@code config} is left
+     * in place and ignored.
+     */
+    private static void moveFromUpstreamConfigDir(final Path configDir) {
+        final Path upstreamDir = Path.of(UPSTREAM_CONFIG_DIR);
+        if (!Files.isDirectory(upstreamDir)) {
+            return;
+        }
+        try {
+            if (Files.exists(configDir) && upstreamDir.toRealPath().equals(configDir.toRealPath())) {
+                return;
+            }
+            if (upstreamDir.toAbsolutePath().normalize().equals(configDir.toAbsolutePath().normalize())) {
+                return;
+            }
+        } catch (final IOException ex) {
+            LOGGER.warn("Could not compare '{}' with '{}', leaving Paper configs where they are", upstreamDir.toAbsolutePath(), configDir.toAbsolutePath(), ex);
+            return;
+        }
+
+        for (final String name : List.of(GLOBAL_CONFIG_FILE_NAME, WORLD_DEFAULTS_CONFIG_FILE_NAME, BACKUP_DIR)) {
+            final Path source = upstreamDir.resolve(name);
+            if (!Files.exists(source)) {
+                continue;
+            }
+            // legacy-backup is a generic name; only treat it as Paper's when it holds Paper's backup.
+            if (name.equals(BACKUP_DIR) && !Files.exists(source.resolve("paper.yml.old"))) {
+                continue;
+            }
+            final Path target = configDir.resolve(name);
+            if (Files.exists(target)) {
+                LOGGER.warn("Both '{}' and '{}' exist. Using '{}'; the copy in '{}' is ignored.", source, target, target, UPSTREAM_CONFIG_DIR);
+                continue;
+            }
+            try {
+                createDirectoriesSymlinkAware(configDir);
+                Files.move(source, target);
+                LOGGER.info("Moved Paper config '{}' to '{}'", source, target);
+            } catch (final IOException ex) {
+                throw new RuntimeException("Could not move '" + source.toAbsolutePath() + "' to '" + target.toAbsolutePath() + "'", ex);
+            }
+        }
     }
 
     private static boolean needsConverting(final Path legacyConfig) {
