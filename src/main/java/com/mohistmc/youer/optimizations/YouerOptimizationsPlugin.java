@@ -1,26 +1,32 @@
 package com.mohistmc.youer.optimizations;
 
+import java.io.InputStream;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.neoforged.fml.loading.LoadingModList;
-import net.neoforged.fml.loading.moddiscovery.ModInfo;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.service.MixinService;
 
 /**
- * Gates the mixins in {@code youer.optimizations.mixins.json}, Youer's optimizations for third-party mods.
+ * Gates the mixins in {@code youer.optimizations.mixins.json}, Youer's patches for third-party mods.
  * <p>
- * Each mixin names the mods it patches and the exact versions whose bytecode it was checked against. A mixin is
- * applied only when every one of those mods is installed at one of those versions; otherwise it is skipped with a
- * log line and the mod runs unmodified. Some of these mixins replace or bypass a method body, so applying them to
- * a version whose code moved on could silently drop that version's changes, which is why an unchecked version is
- * skipped rather than attempted.
+ * Each mixin belongs to a group that names the mod it patches and every class, field and method the group's mixins
+ * touch. A mixin is applied only when that mod is installed and all of those members are present in its bytecode;
+ * otherwise the whole group is skipped with one log line and the mod runs unmodified. Groups are all-or-nothing
+ * because their mixins call into each other through the interfaces they add.
  * <p>
  * {@code -Dyouer.optimizations=false} skips all of them; {@code -Dyouer.optimizations.disabled=<Name>,<Name>}
  * skips single mixins by simple class name.
@@ -29,16 +35,45 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
 
     private static final Logger LOGGER = LogManager.getLogger("Youer");
 
-    /** AE2 releases whose storage classes match what the AE2 mixins were written against. */
-    private static final Set<String> AE2 = Set.of("26.3.1-alpha", "26.3.2-alpha");
+    /**
+     * A class a group needs, with the fields ({@code name:descriptor}) and methods ({@code name descriptor}) its
+     * mixins shadow, inject into or overwrite, and the calls ({@code owner.name descriptor}) that must appear inside
+     * a method because an injector targets them, keyed by that method.
+     */
+    private record ClassCheck(String className, Set<String> fields, Set<String> methods, Map<String, Set<String>> calls) {
+        ClassCheck(String className, Set<String> fields, Set<String> methods) {
+            this(className, fields, methods, Map.of());
+        }
+    }
 
-    /** Required mod id and accepted versions, per mixin (class name relative to the mixin package). */
-    private static final Map<String, Map<String, Set<String>>> REQUIREMENTS = Map.of(
-            "ae2.CompositeStorageMixin", Map.of("ae2", AE2),
-            "ae2.CompositeStorageInventoryCacheMixin", Map.of("ae2", AE2),
-            "ae2.MEInventoryHandlerMixin", Map.of("ae2", AE2)
+    private record Group(List<String> modIds, List<ClassCheck> classes) {
+    }
+
+    private static final Map<String, Group> GROUPS = Map.of(
+            "ae2-storage-bus", new Group(List.of("ae2"), List.of(
+                    new ClassCheck("appeng.me.storage.CompositeStorage",
+                            Set.of("storages:Ljava/util/Map;", "forceCacheRebuild:Z"),
+                            Set.of("onTick ()Lappeng/api/networking/ticking/TickRateModulation;",
+                                    "setStorages (Ljava/util/Map;)V")),
+                    new ClassCheck("appeng.me.storage.CompositeStorage$InventoryCache",
+                            Set.of("frontBuffer:Lappeng/api/stacks/KeyCounter;", "backBuffer:Lappeng/api/stacks/KeyCounter;"),
+                            Set.of("<init> (Lappeng/me/storage/CompositeStorage;)V", "update ()Z",
+                                    "contains (Lappeng/api/stacks/AEKey;)Z")),
+                    new ClassCheck("appeng.me.storage.MEInventoryHandler",
+                            Set.of("partitionList:Lappeng/util/prioritylist/IPartitionList;",
+                                    "partitionListMode:Lappeng/api/config/IncludeExclude;"),
+                            Set.of("isPreferredStorageFor (Lappeng/api/stacks/AEKey;Lappeng/api/networking/security/IActionSource;)Z"))
+            ))
     );
 
+    /** Group of each mixin (class name relative to the mixin package). */
+    private static final Map<String, String> MIXIN_GROUPS = Map.of(
+            "ae2.CompositeStorageMixin", "ae2-storage-bus",
+            "ae2.CompositeStorageInventoryCacheMixin", "ae2-storage-bus",
+            "ae2.MEInventoryHandlerMixin", "ae2-storage-bus"
+    );
+
+    private final Map<String, Boolean> groupResults = new HashMap<>();
     private String mixinPackage;
     private boolean enabled = true;
     private Set<String> disabled = Set.of();
@@ -69,34 +104,93 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
             LOGGER.info("Youer optimization {} disabled by -Dyouer.optimizations.disabled", name);
             return false;
         }
-        Map<String, Set<String>> requirements = REQUIREMENTS.get(name);
-        if (requirements == null) {
-            LOGGER.warn("Youer optimization {} has no declared mod requirements; skipping it", name);
+        String group = MIXIN_GROUPS.get(name);
+        if (group == null || !GROUPS.containsKey(group)) {
+            LOGGER.warn("Youer optimization {} has no declared requirements; skipping it", name);
             return false;
         }
-        for (Map.Entry<String, Set<String>> requirement : requirements.entrySet()) {
-            String version = modVersion(requirement.getKey());
-            if (version == null) {
-                LOGGER.debug("Youer optimization {} skipped: {} is not installed", name, requirement.getKey());
+        return groupResults.computeIfAbsent(group, g -> checkGroup(g, GROUPS.get(g)));
+    }
+
+    private static boolean checkGroup(String name, Group group) {
+        for (String modId : group.modIds()) {
+            if (!isModLoaded(modId)) {
+                LOGGER.debug("Youer optimizations {} skipped: {} is not installed", name, modId);
                 return false;
             }
-            if (!requirement.getValue().contains(version)) {
-                LOGGER.warn("Youer optimization {} skipped: {} {} is not a checked version (checked: {})",
-                        name, requirement.getKey(), version, requirement.getValue());
+        }
+        for (ClassCheck check : group.classes()) {
+            ClassNode node = readClass(check.className());
+            if (node == null) {
+                LOGGER.warn("Youer optimizations {} skipped: class {} is missing", name, check.className());
                 return false;
+            }
+            Set<String> fields = new HashSet<>();
+            for (FieldNode field : node.fields) {
+                fields.add(field.name + ":" + field.desc);
+            }
+            Map<String, MethodNode> methods = new HashMap<>();
+            for (MethodNode method : node.methods) {
+                methods.put(method.name + " " + method.desc, method);
+            }
+            for (String field : check.fields()) {
+                if (!fields.contains(field)) {
+                    LOGGER.warn("Youer optimizations {} skipped: {} has no field {}", name, check.className(), field);
+                    return false;
+                }
+            }
+            for (String method : check.methods()) {
+                if (!methods.containsKey(method)) {
+                    LOGGER.warn("Youer optimizations {} skipped: {} has no method {}", name, check.className(), method);
+                    return false;
+                }
+            }
+            for (Map.Entry<String, Set<String>> entry : check.calls().entrySet()) {
+                MethodNode method = methods.get(entry.getKey());
+                Set<String> calls = new HashSet<>();
+                if (method != null) {
+                    for (AbstractInsnNode insn : method.instructions) {
+                        if (insn instanceof MethodInsnNode call) {
+                            calls.add(call.owner + "." + call.name + " " + call.desc);
+                        }
+                    }
+                }
+                for (String call : entry.getValue()) {
+                    if (!calls.contains(call)) {
+                        LOGGER.warn("Youer optimizations {} skipped: {}.{} no longer calls {}", name, check.className(), entry.getKey(), call);
+                        return false;
+                    }
+                }
             }
         }
         return true;
     }
 
-    private static String modVersion(String modId) {
+    private static boolean isModLoaded(String modId) {
         LoadingModList mods = LoadingModList.get();
-        if (mods == null) {
-            return null;
+        return mods != null && mods.getModFileById(modId) != null;
+    }
+
+    /** Reads a class's bytecode without loading it, or returns {@code null} when it does not exist. */
+    private static ClassNode readClass(String className) {
+        try {
+            return MixinService.getService().getBytecodeProvider().getClassNode(className.replace('.', '/'));
+        } catch (Throwable ignored) {
+            // fall through to reading the class file as a resource
         }
-        for (ModInfo mod : mods.getMods()) {
-            if (mod.getModId().equals(modId)) {
-                return mod.getVersion().toString();
+        String resource = className.replace('.', '/') + ".class";
+        for (ClassLoader loader : new ClassLoader[]{Thread.currentThread().getContextClassLoader(), YouerOptimizationsPlugin.class.getClassLoader()}) {
+            if (loader == null) {
+                continue;
+            }
+            try (InputStream in = loader.getResourceAsStream(resource)) {
+                if (in != null) {
+                    ClassNode node = new ClassNode();
+                    new ClassReader(in).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                    return node;
+                }
+            } catch (Throwable ignored) {
+                // try the next loader
             }
         }
         return null;
