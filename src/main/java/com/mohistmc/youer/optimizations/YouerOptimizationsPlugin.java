@@ -1,6 +1,7 @@
 package com.mohistmc.youer.optimizations;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,13 +39,42 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
     /**
      * A class a group needs, with the fields ({@code name:descriptor}) and methods ({@code name descriptor}) its
      * mixins shadow, inject into or overwrite, and the calls ({@code owner.name descriptor}) that must appear inside
-     * a method because an injector targets them, keyed by that method.
+     * a method because an injector targets them, keyed by that method. A method an {@code @Overwrite} replaces is
+     * listed in {@code bodies} with its exact call sequence, so the overwrite is skipped as soon as the mod changes
+     * what that method does rather than only when it renames something.
      */
-    private record ClassCheck(String className, Set<String> fields, Set<String> methods, Map<String, Set<String>> calls) {
+    private record ClassCheck(String className, Set<String> fields, Set<String> methods, Map<String, Set<String>> calls,
+                              Map<String, List<String>> bodies) {
         ClassCheck(String className, Set<String> fields, Set<String> methods) {
-            this(className, fields, methods, Map.of());
+            this(className, fields, methods, Map.of(), Map.of());
+        }
+
+        ClassCheck(String className, Set<String> fields, Set<String> methods, Map<String, Set<String>> calls) {
+            this(className, fields, methods, calls, Map.of());
         }
     }
+
+    /** The calls AE2's {@code CompositeStorage$InventoryCache.update()} makes, in order, which its overwrite reproduces. */
+    private static final List<String> AE2_INVENTORY_CACHE_UPDATE = List.of(
+            "appeng/api/stacks/KeyCounter.reset ()V",
+            "java/util/Map.values ()Ljava/util/Collection;",
+            "java/util/Collection.iterator ()Ljava/util/Iterator;",
+            "java/util/Iterator.hasNext ()Z",
+            "java/util/Iterator.next ()Ljava/lang/Object;",
+            "appeng/api/storage/MEStorage.getAvailableStacks (Lappeng/api/stacks/KeyCounter;)V",
+            "appeng/api/stacks/KeyCounter.iterator ()Ljava/util/Iterator;",
+            "java/util/Iterator.hasNext ()Z",
+            "java/util/Iterator.next ()Ljava/lang/Object;",
+            "it/unimi/dsi/fastutil/objects/Object2LongMap$Entry.getKey ()Ljava/lang/Object;",
+            "appeng/api/stacks/KeyCounter.get (Lappeng/api/stacks/AEKey;)J",
+            "it/unimi/dsi/fastutil/objects/Object2LongMap$Entry.getLongValue ()J",
+            "appeng/api/stacks/KeyCounter.iterator ()Ljava/util/Iterator;",
+            "java/util/Iterator.hasNext ()Z",
+            "java/util/Iterator.next ()Ljava/lang/Object;",
+            "it/unimi/dsi/fastutil/objects/Object2LongMap$Entry.getKey ()Ljava/lang/Object;",
+            "appeng/api/stacks/KeyCounter.get (Lappeng/api/stacks/AEKey;)J",
+            "appeng/api/stacks/KeyCounter.removeZeros ()V"
+    );
 
     private record Group(List<String> modIds, List<ClassCheck> classes) {
     }
@@ -58,7 +88,9 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
                     new ClassCheck("appeng.me.storage.CompositeStorage$InventoryCache",
                             Set.of("frontBuffer:Lappeng/api/stacks/KeyCounter;", "backBuffer:Lappeng/api/stacks/KeyCounter;"),
                             Set.of("<init> (Lappeng/me/storage/CompositeStorage;)V", "update ()Z",
-                                    "contains (Lappeng/api/stacks/AEKey;)Z")),
+                                    "contains (Lappeng/api/stacks/AEKey;)Z"),
+                            Map.of(),
+                            Map.of("update ()Z", AE2_INVENTORY_CACHE_UPDATE)),
                     new ClassCheck("appeng.me.storage.MEInventoryHandler",
                             Set.of("partitionList:Lappeng/util/prioritylist/IPartitionList;",
                                     "partitionListMode:Lappeng/api/config/IncludeExclude;"),
@@ -159,15 +191,7 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
                 }
             }
             for (Map.Entry<String, Set<String>> entry : check.calls().entrySet()) {
-                MethodNode method = methods.get(entry.getKey());
-                Set<String> calls = new HashSet<>();
-                if (method != null) {
-                    for (AbstractInsnNode insn : method.instructions) {
-                        if (insn instanceof MethodInsnNode call) {
-                            calls.add(call.owner + "." + call.name + " " + call.desc);
-                        }
-                    }
-                }
+                List<String> calls = callsIn(methods.get(entry.getKey()));
                 for (String call : entry.getValue()) {
                     if (!calls.contains(call)) {
                         LOGGER.warn("Youer optimizations {} skipped: {}.{} no longer calls {}", name, check.className(), entry.getKey(), call);
@@ -175,8 +199,27 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
                     }
                 }
             }
+            for (Map.Entry<String, List<String>> entry : check.bodies().entrySet()) {
+                if (!callsIn(methods.get(entry.getKey())).equals(entry.getValue())) {
+                    LOGGER.warn("Youer optimizations {} skipped: {}.{} changed since the patch was written", name, check.className(), entry.getKey());
+                    return false;
+                }
+            }
         }
         return true;
+    }
+
+    /** The method calls in a method body, in order, as {@code owner.name descriptor}. */
+    private static List<String> callsIn(MethodNode method) {
+        List<String> calls = new ArrayList<>();
+        if (method != null) {
+            for (AbstractInsnNode insn : method.instructions) {
+                if (insn instanceof MethodInsnNode call) {
+                    calls.add(call.owner + "." + call.name + " " + call.desc);
+                }
+            }
+        }
+        return calls;
     }
 
     private static boolean isModLoaded(String modId) {

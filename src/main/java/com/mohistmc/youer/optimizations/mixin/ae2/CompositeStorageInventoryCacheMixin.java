@@ -51,8 +51,8 @@ public abstract class CompositeStorageInventoryCacheMixin implements InventoryCa
 
     /**
      * @author Youer
-     * @reason Stop diffing at the first difference; see the class comment. Matches AE2 26.3.1-alpha and
-     * 26.3.2-alpha, the versions {@code YouerOptimizationsPlugin} allows.
+     * @reason Stop diffing at the first difference; see the class comment. {@code YouerOptimizationsPlugin} applies
+     * this only while AE2's own {@code update()} makes exactly the calls reproduced here, in the same order.
      */
     @Overwrite
     public boolean update() {
