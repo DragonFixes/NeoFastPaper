@@ -144,32 +144,58 @@
  
      public int getFreeSlot() {
          for (int i = 0; i < this.items.size(); i++) {
-@@ -110,8 +_,10 @@
+@@ -110,8 +_,16 @@
          return -1;
      }
  
--    public void addAndPickItem(ItemStack itemStack) {
++    // Youer start - keep the vanilla pick methods, which mods inject into, as the ones holding the body.
++    // Paper's PlayerPickItemEvent overloads below pass their target slot through this field; -1 means vanilla's choice.
++    private int pickTargetSlot = -1;
++
++    private int pickTargetSlot() {
++        return this.pickTargetSlot != -1 ? this.pickTargetSlot : this.getSuitableHotbarSlot();
++    }
++
+     public void addAndPickItem(ItemStack itemStack) {
 -        this.setSelectedSlot(this.getSuitableHotbarSlot());
-+    // Paper start - Add PlayerPickItemEvent
-+    public void addAndPickItem(ItemStack itemStack, final int targetSlot) {
-+        this.setSelectedSlot(targetSlot);
-+        // Paper end - Add PlayerPickItemEvent
++        this.setSelectedSlot(this.pickTargetSlot());
          if (!this.items.get(this.selected).isEmpty()) {
              int freeSlot = this.getFreeSlot();
              if (freeSlot != -1) {
-@@ -122,8 +_,10 @@
-         this.items.set(this.selected, itemStack);
+@@ -123,11 +_,32 @@
      }
  
--    public void pickSlot(int slot) {
+     public void pickSlot(int slot) {
 -        this.setSelectedSlot(this.getSuitableHotbarSlot());
-+    // Paper start - Add PlayerPickItemEvent
-+    public void pickSlot(int slot, final int targetSlot) {
-+        this.setSelectedSlot(targetSlot);
-+        // Paper end - Add PlayerPickItemEvent
++        this.setSelectedSlot(this.pickTargetSlot());
          ItemStack tmp = this.items.get(this.selected);
          this.items.set(this.selected, this.items.get(slot));
          this.items.set(slot, tmp);
+     }
++    // Youer end
++
++    // Paper start - Add PlayerPickItemEvent
++    public void addAndPickItem(ItemStack itemStack, final int targetSlot) {
++        this.pickTargetSlot = targetSlot;
++        try {
++            this.addAndPickItem(itemStack);
++        } finally {
++            this.pickTargetSlot = -1;
++        }
++    }
++
++    public void pickSlot(int slot, final int targetSlot) {
++        this.pickTargetSlot = targetSlot;
++        try {
++            this.pickSlot(slot);
++        } finally {
++            this.pickTargetSlot = -1;
++        }
++    }
++    // Paper end - Add PlayerPickItemEvent
+ 
+     public static boolean isHotbarSlot(int slot) {
+         return slot >= 0 && slot < 9;
 @@ -147,12 +_,12 @@
          return !item.isDamaged() && !item.isEnchanted() && !item.has(DataComponents.CUSTOM_NAME);
      }
