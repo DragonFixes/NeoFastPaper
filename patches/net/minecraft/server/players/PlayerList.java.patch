@@ -1155,29 +1155,66 @@
      }
  
      public Map<UUID, ServerPlayer> getPlayersByUUID() {
-@@ -847,10 +_,12 @@
+@@ -847,19 +_,77 @@
      }
  
      public void reloadResources() {
 -        for (PlayerAdvancements advancements : this.advancements.values()) {
 -            advancements.reload(this.server.getAdvancements());
+-        }
+-
+-        this.broadcastAll(new ClientboundUpdateTagsPacket(TagNetworkSerialization.serializeTagsToNetwork(this.registries)));
+-        RecipeManager recipeManager = this.server.getRecipeManager();
+-        ClientboundUpdateRecipesPacket recipes = new ClientboundUpdateRecipesPacket(
+-            recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes()
+-        );
+-
+-        for (ServerPlayer player : this.players) {
+-            player.connection.send(recipes);
+-            player.getRecipeBook().sendInitialRecipeBook(player);
+-        }
 +        for (ServerPlayer player : this.players) {
 +            player.getAdvancements().reload(this.server.getAdvancements());
 +            player.getAdvancements().flushDirty(player, false); // CraftBukkit - trigger immediate flush of advancements
-         }
- 
++        }
++
 +        var dataSyncEvent = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(this, null));
-         this.broadcastAll(new ClientboundUpdateTagsPacket(TagNetworkSerialization.serializeTagsToNetwork(this.registries)));
-         RecipeManager recipeManager = this.server.getRecipeManager();
-         ClientboundUpdateRecipesPacket recipes = new ClientboundUpdateRecipesPacket(
-@@ -860,6 +_,36 @@
-         for (ServerPlayer player : this.players) {
-             player.connection.send(recipes);
-             player.getRecipeBook().sendInitialRecipeBook(player);
--        }
++        this.broadcastAll(new ClientboundUpdateTagsPacket(TagNetworkSerialization.serializeTagsToNetwork(this.registries)));
++        RecipeManager recipeManager = this.server.getRecipeManager();
++        ClientboundUpdateRecipesPacket recipes = new ClientboundUpdateRecipesPacket(
++            recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes()
++        );
++
++        for (ServerPlayer player : this.players) {
++            player.connection.send(recipes);
++            player.getRecipeBook().sendInitialRecipeBook(player);
 +            net.neoforged.neoforge.common.CommonHooks.sendRecipes(player, dataSyncEvent.getRecipeTypesToSend(), recipeManager.recipeMap());
 +        }
 +    }
++
++    // Youer start - resend resources to clients when no datapack reload happened (Bukkit#updateResources).
++    // A sync event with a null player tells mods a reload just finished, and some (Curios) rebuild their data
++    // from it, so this posts one per-player sync event per player instead.
++    public void resendResourcesWithoutReload() {
++        for (ServerPlayer player : this.players) {
++            player.getAdvancements().reload(this.server.getAdvancements());
++            player.getAdvancements().flushDirty(player, false);
++        }
++
++        this.broadcastAll(new ClientboundUpdateTagsPacket(TagNetworkSerialization.serializeTagsToNetwork(this.registries)));
++        RecipeManager recipeManager = this.server.getRecipeManager();
++        ClientboundUpdateRecipesPacket recipes = new ClientboundUpdateRecipesPacket(
++            recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes()
++        );
++
++        for (ServerPlayer player : this.players) {
++            var dataSyncEvent = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(this, player));
++            player.connection.send(recipes);
++            player.getRecipeBook().sendInitialRecipeBook(player);
++            net.neoforged.neoforge.common.CommonHooks.sendRecipes(player, dataSyncEvent.getRecipeTypesToSend(), recipeManager.recipeMap());
++        }
++    }
++    // Youer end
 +
 +    // Paper start - API for updating recipes on clients
 +    public void reloadAdvancementData() {
@@ -1192,11 +1229,13 @@
 +    }
 +
 +    public void reloadRecipes() {
-+        var dataSyncEvent = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(this, null));
 +        RecipeManager recipeManager = this.server.getRecipeManager();
 +        ClientboundUpdateRecipesPacket recipes = new ClientboundUpdateRecipesPacket(recipeManager.getSynchronizedItemProperties(), recipeManager.getSynchronizedStonecutterRecipes());
 +
 +        for (ServerPlayer player : this.players) {
++            // Youer - a sync event with a null player tells mods a datapack reload just finished, and some (Curios)
++            // rebuild their data from it; plugin recipe changes reload nothing, so each player gets a per-player sync
++            var dataSyncEvent = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.OnDatapackSyncEvent(this, player));
 +            player.connection.send(recipes);
 +            player.getRecipeBook().sendInitialRecipeBook(player);
 +            net.neoforged.neoforge.common.CommonHooks.sendRecipes(player, dataSyncEvent.getRecipeTypesToSend(), recipeManager.recipeMap());

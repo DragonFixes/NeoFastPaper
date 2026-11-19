@@ -52,7 +52,7 @@
 +        if (this.enabledFlags != null) {
 +            this.finalizeRecipeLoading(this.enabledFlags);
 +
-+            net.minecraft.server.MinecraftServer.getServer().getPlayerList().reloadResources();
++            net.minecraft.server.MinecraftServer.getServer().getPlayerList().reloadRecipes(); // Youer - only recipes changed, no datapack reload happened
 +        }
 +    }
 +

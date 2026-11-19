@@ -1120,7 +1120,7 @@ public final class CraftServer implements Server {
     // Paper start - API for updating recipes on clients
     @Override
     public void updateResources() {
-        this.playerList.reloadResources();
+        this.playerList.resendResourcesWithoutReload(); // Youer - no datapack reload happens here
     }
 
     @Override
