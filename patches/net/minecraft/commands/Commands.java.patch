@@ -145,15 +145,18 @@
      public static <S> ParseResults<S> mapSource(ParseResults<S> parse, UnaryOperator<S> sourceOperator) {
          CommandContextBuilder<S> context = parse.getContext();
          CommandContextBuilder<S> source = context.withSource(sourceOperator.apply(context.getSource()));
-@@ -323,7 +_,24 @@
+@@ -322,8 +_,27 @@
+         return command.startsWith("/") ? command.substring(1) : command;
      }
  
++    // Youer start - mods inject into performCommand by name, which matches the first overload, so the vanilla
++    // two-argument method holds the body and Paper's throwCommandError flag reaches it through this thread-local
++    private static final ThreadLocal<Boolean> YOUER_THROW_COMMAND_ERROR = new ThreadLocal<>();
++
      public void performCommand(ParseResults<CommandSourceStack> command, String commandString) {
 +        // Paper start
-+        this.performCommand(command, commandString, false);
-+    }
-+
-+    public void performCommand(ParseResults<CommandSourceStack> command, String commandString, boolean throwCommandError) {
++        boolean throwCommandError = YOUER_THROW_COMMAND_ERROR.get() == Boolean.TRUE;
++        YOUER_THROW_COMMAND_ERROR.remove();
 +        org.spigotmc.AsyncCatcher.catchOp("Cannot perform command async");
 +        // Paper end
          CommandSourceStack sender = command.getContext().getSource();
@@ -186,6 +189,19 @@
                  StackTraceElement[] stackTrace = e.getStackTrace();
  
                  for (int i = 0; i < Math.min(stackTrace.length, 3); i++) {
+@@ -362,6 +_,12 @@
+         }
+     }
+ 
++    public void performCommand(ParseResults<CommandSourceStack> command, String commandString, boolean throwCommandError) {
++        YOUER_THROW_COMMAND_ERROR.set(throwCommandError);
++        this.performCommand(command, commandString);
++    }
++    // Youer end
++
+     private static @Nullable ContextChain<CommandSourceStack> finishParsing(
+         ParseResults<CommandSourceStack> command, String commandString, CommandSourceStack sender
+     ) {
 @@ -370,7 +_,11 @@
              return ContextChain.tryFlatten(command.getContext().build(commandString))
                  .orElseThrow(() -> CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().createWithContext(command.getReader()));
