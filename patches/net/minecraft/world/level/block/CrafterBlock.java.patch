@@ -14,11 +14,12 @@
                  if (results.isEmpty()) {
                      level.levelEvent(1050, pos, 0);
                  } else {
-@@ -176,10 +_,29 @@
+@@ -176,10 +_,30 @@
  
      private void dispenseItem(ServerLevel level, BlockPos pos, CrafterBlockEntity blockEntity, ItemStack results, BlockState blockState, RecipeHolder<?> recipe) {
          Direction direction = blockState.getValue(ORIENTATION).front();
 -        Container into = HopperBlockEntity.getContainerAt(level, pos.relative(direction));
++        // Neo: support both containers and resource handlers
 +        var containerOrHandler = HopperBlockEntity.getContainerOrHandlerAt(level, pos.relative(direction), direction.getOpposite());
 +        Container into = containerOrHandler.container();
          ItemStack remaining = results.copy();
@@ -45,7 +46,7 @@
                  ItemStack copy = remaining.copyWithCount(1);
                  ItemStack itemStack = HopperBlockEntity.addItem(blockEntity, into, copy, direction.getOpposite());
                  if (!itemStack.isEmpty()) {
-@@ -188,10 +_,32 @@
+@@ -188,9 +_,30 @@
  
                  remaining.shrink(1);
              }
@@ -71,12 +72,9 @@
 +                }
 +                // CraftBukkit end
                  int oldSize = remaining.getCount();
--                remaining = HopperBlockEntity.addItem(blockEntity, into, remaining, direction.getOpposite());
-+                if (into != null) {
-+                    remaining = HopperBlockEntity.addItem(blockEntity, into, remaining, direction.getOpposite());
-+                } else {
++                if (into == null) {
 +                    remaining = net.neoforged.neoforge.transfer.item.ItemUtil.insertItemReturnRemaining(containerOrHandler.itemHandler(), remaining, false, null);
-+                }
++                } else
+                 remaining = HopperBlockEntity.addItem(blockEntity, into, remaining, direction.getOpposite());
                  if (oldSize == remaining.getCount()) {
                      break;
-                 }

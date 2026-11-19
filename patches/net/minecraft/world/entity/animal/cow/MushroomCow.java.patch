@@ -8,7 +8,7 @@
  import org.jspecify.annotations.Nullable;
  
  public class MushroomCow extends AbstractCow implements Shearable {
-@@ -70,13 +_,75 @@
+@@ -70,13 +_,76 @@
          super(type, level);
      }
  
@@ -79,6 +79,7 @@
          return level.getBlockState(pos.below()).is(Blocks.MYCELIUM) ? 10.0F : level.getPathfindingCostFromLightLevels(pos);
      }
  
++    // Neo: widen generic to support subclasses
      public static boolean checkMushroomSpawnRules(
 -        EntityType<MushroomCow> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 +        EntityType<? extends MushroomCow> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
@@ -100,7 +101,7 @@
                  this.gameEvent(GameEvent.SHEAR, player);
                  itemStack.hurtAndBreak(1, player, hand.asEquipmentSlot());
              }
-@@ -186,15 +_,44 @@
+@@ -186,15 +_,46 @@
  
      @Override
      public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool) {
@@ -121,7 +122,9 @@
 +    public void shear(ServerLevel level, SoundSource soundSource, ItemStack tool, java.util.List<ItemStack> drops) {
 +        // Paper end - custom shear drops
          level.playSound(null, this, SoundEvents.MOOSHROOM_SHEAR, soundSource, 1.0F, 1.0F);
-+        if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, EntityTypes.COW, (timer) -> {})) return;
++        if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this, EntityTypes.COW, _ -> {})) {
++            return;
++        }
          this.convertTo(EntityTypes.COW, ConversionParams.single(this, false, false), cow -> {
 +            net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, cow);
              level.sendParticles(ParticleTypes.EXPLOSION, this.getX(), this.getY(0.5), this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);

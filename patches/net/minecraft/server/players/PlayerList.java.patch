@@ -48,7 +48,7 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
-@@ -116,24 +_,36 @@
+@@ -116,24 +_,37 @@
      private static final int SEND_PLAYER_INFO_INTERVAL = 600;
      private static final SimpleDateFormat BAN_DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z", Locale.ROOT);
      private final MinecraftServer server;
@@ -72,7 +72,8 @@
      private int simulationDistance;
 +    private boolean allowCommandsForAllPlayers;
      private int sendAllPlayerInfoIn;
-+    private final List<ServerPlayer> playersView = java.util.Collections.unmodifiableList(players);
++    /// Neo: holds an unmodifiable view of the players
++    private final List<ServerPlayer> playersView = java.util.Collections.unmodifiableList(this.players);
 +
 +    // CraftBukkit start
 +    private CraftServer cserver;
@@ -88,7 +89,7 @@
          this.server = server;
          this.registries = registries;
          this.playerIo = playerIo;
-@@ -143,27 +_,24 @@
+@@ -143,27 +_,25 @@
          this.ipBans = new IpBanList(IPBANLIST_FILE, notificationService);
      }
  
@@ -119,6 +120,7 @@
          ServerGamePacketListenerImpl playerConnection = new ServerGamePacketListenerImpl(this.server, connection, player, cookie);
          connection.setupInboundProtocol(
 -            GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess()), playerConnection), playerConnection
++            // Neo: retain connection type over protocol switches
 +            GameProtocols.SERVERBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(this.server.registryAccess(), playerConnection.getConnectionType()), playerConnection), playerConnection
          );
          playerConnection.suspendFlushing();
@@ -769,19 +771,23 @@
      public void broadcastAll(Packet<?> packet, ResourceKey<Level> dimension) {
          for (ServerPlayer player : this.players) {
              if (player.level().dimension() == dimension) {
-@@ -549,6 +_,7 @@
+@@ -549,6 +_,9 @@
      }
  
      public void op(NameAndId nameAndId, Optional<LevelBasedPermissionSet> permissions, Optional<Boolean> canBypassPlayerLimit) {
-+        if (net.neoforged.neoforge.event.EventHooks.onPermissionChanged(nameAndId, this.server.operatorUserPermissions(), this)) return;
++        if (net.neoforged.neoforge.event.EventHooks.onPermissionChanged(nameAndId, this.server.operatorUserPermissions(), this)) {
++            return;
++        }
          this.ops
              .add(
                  new ServerOpListEntry(
-@@ -562,6 +_,7 @@
+@@ -562,6 +_,9 @@
      }
  
      public void deop(NameAndId nameAndId) {
-+        if (net.neoforged.neoforge.event.EventHooks.onPermissionChanged(nameAndId, LevelBasedPermissionSet.ALL, this)) return;
++        if (net.neoforged.neoforge.event.EventHooks.onPermissionChanged(nameAndId, LevelBasedPermissionSet.ALL, this)) {
++            return;
++        }
          if (this.ops.remove(nameAndId)) {
              ServerPlayer player = this.getPlayer(nameAndId.id());
              if (player != null) {
@@ -1139,12 +1145,13 @@
  
          for (ServerLevel level : this.server.getAllLevels()) {
              level.getChunkSource().setSimulationDistance(simulationDistance);
-@@ -821,7 +_,7 @@
+@@ -821,7 +_,8 @@
      }
  
      public List<ServerPlayer> getPlayers() {
 -        return this.players;
-+        return this.playersView; // Neo: Return an unmodifiable view, we don't want people removing things without us knowing.
++        // Neo: Return an unmodifiable view, we don't want people removing things without us knowing.
++        return this.playersView;
      }
  
      public Map<UUID, ServerPlayer> getPlayersByUUID() {

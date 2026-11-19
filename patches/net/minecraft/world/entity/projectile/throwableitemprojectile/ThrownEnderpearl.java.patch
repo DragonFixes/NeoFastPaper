@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
 +++ b/net/minecraft/world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java
-@@ -104,11 +_,24 @@
+@@ -104,11 +_,25 @@
                  Vec3 teleportPos = this.oldPosition();
                  if (owner instanceof ServerPlayer player) {
                      if (player.connection.isAcceptingMessages()) {
@@ -16,7 +16,8 @@
 +                            return;
 +                        }
 +                        net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl event = net.neoforged.neoforge.event.EventHooks.onEnderPearlLand(player, this.getX(), this.getY(), this.getZ(), this, 5.0F, hitResult);
-+                        if (!event.isCanceled()) { // Don't indent to lower patch size
++                        if (!event.isCanceled()) {
++                        teleportPos = event.getTarget();
 +                        if (this.random.nextFloat() < level.purpurConfig.enderPearlEndermiteChance && level.isSpawningMonsters() && level.getLevelData().getDifficulty() != Difficulty.PEACEFUL) {
                              Endermite endermite = EntityTypes.ENDERMITE.create(level, EntitySpawnReason.TRIGGERED);
                              if (endermite != null) {
@@ -50,7 +51,7 @@
                          }
  
                          this.playSound(level, teleportPos);
-+                        } //Forge: End
++                        }
                      }
                  } else {
                      Entity newOwner = owner.teleport(

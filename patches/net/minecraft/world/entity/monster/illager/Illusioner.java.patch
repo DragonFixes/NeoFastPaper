@@ -68,7 +68,7 @@
      @Override
      public SpawnGroupData finalizeSpawn(
          ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason spawnReason, @Nullable SpawnGroupData groupData
-@@ -173,18 +_,33 @@
+@@ -173,18 +_,35 @@
      }
  
      @Override
@@ -79,8 +79,10 @@
 +        ItemStack bowItem = this.getItemInHand(hand); // Paper - call EntityShootBowEvent
          ItemStack projectile = this.getProjectile(bowItem);
          AbstractArrow arrow = ProjectileUtil.getMobArrow(this, projectile, power, bowItem);
-+        if (bowItem.getItem() instanceof net.minecraft.world.item.BowItem bowItemItem)
++        // Neo: allow modded bows to provide custom projectile entities
++        if (bowItem.getItem() instanceof net.minecraft.world.item.BowItem bowItemItem) {
 +            arrow = bowItemItem.customArrow(arrow, projectile, bowItem);
++        }
          double xd = target.getX() - this.getX();
          double yd = target.getY(0.3333333333333333) - arrow.getY();
          double zd = target.getZ() - this.getZ();

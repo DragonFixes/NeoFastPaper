@@ -55,13 +55,15 @@
              level.setBlockAndUpdate(pos, state);
              this.playNote(player, state, level, pos);
              player.awardStat(Stats.TUNE_NOTEBLOCK);
-@@ -131,10 +_,17 @@
+@@ -131,10 +_,19 @@
  
      @Override
      protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int b0, int b1) {
-+        net.neoforged.neoforge.event.level.NoteBlockEvent.Play e = new net.neoforged.neoforge.event.level.NoteBlockEvent.Play(level, pos, state, state.getValue(NOTE), state.getValue(INSTRUMENT));
-+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e).isCanceled()) return false;
-+        state = state.setValue(NOTE, e.getVanillaNoteId()).setValue(INSTRUMENT, e.getInstrument());
++        var playEvent = new net.neoforged.neoforge.event.level.NoteBlockEvent.Play(level, pos, state, state.getValue(NOTE), state.getValue(INSTRUMENT));
++        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(playEvent).isCanceled()) {
++            return false;
++        }
++        state = state.setValue(NOTE, playEvent.getVanillaNoteId()).setValue(INSTRUMENT, playEvent.getInstrument());
          NoteBlockInstrument instrument = state.getValue(INSTRUMENT);
 +        // Paper start - move NotePlayEvent call to fix instrument/note changes
 +        org.bukkit.event.block.NotePlayEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callNotePlayEvent(level, pos, instrument, state.getValue(NOTE));

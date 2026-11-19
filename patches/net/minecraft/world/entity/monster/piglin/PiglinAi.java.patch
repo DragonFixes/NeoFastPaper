@@ -155,16 +155,17 @@
      private static void stopWalking(Piglin body) {
          body.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
          body.getNavigation().stop();
-@@ -798,7 +_,7 @@
+@@ -798,7 +_,8 @@
      }
  
      private static boolean hasCrossbow(LivingEntity body) {
 -        return body.isHolding(Items.CROSSBOW);
++        // Neo: add support for modded crossbows
 +        return body.isHolding(is -> is.getItem() instanceof net.minecraft.world.item.CrossbowItem);
      }
  
      private static void admireGoldItem(LivingEntity body) {
-@@ -809,6 +_,12 @@
+@@ -809,8 +_,15 @@
          return body.getBrain().hasMemoryValue(MemoryModuleType.ADMIRING_ITEM);
      }
  
@@ -175,8 +176,12 @@
 +    // CraftBukkit end
 +
      private static boolean isBarterCurrency(ItemStack itemStack) {
-         return itemStack.is(BARTERING_ITEM);
+-        return itemStack.is(BARTERING_ITEM);
++        // Neo: add support for modded piglin currency items
++        return itemStack.isPiglinCurrency();
      }
+ 
+     private static boolean isFood(ItemStack itemStack) {
 @@ -846,7 +_,7 @@
      }
  

@@ -8,13 +8,14 @@
          return getStateWithConnections(context.getLevel(), context.getClickedPos(), this.defaultBlockState());
      }
  
-@@ -42,7 +_,8 @@
+@@ -42,7 +_,9 @@
          BlockState south = level.getBlockState(pos.south());
          BlockState west = level.getBlockState(pos.west());
          Block block = defaultState.getBlock();
 -        return defaultState.trySetValue(DOWN, down.is(block) || down.is(Blocks.CHORUS_FLOWER) || down.is(BlockTags.SUPPORTS_CHORUS_PLANT))
++        // Neo: let the block decide whether it can sustain this plant
 +        var soilDecision = down.canSustainPlant(level, pos.below(), Direction.UP, defaultState);
-+        return defaultState.trySetValue(DOWN, down.is(block) || down.is(Blocks.CHORUS_FLOWER) || down.is(Blocks.END_STONE) || soilDecision.isTrue())
++        return defaultState.trySetValue(DOWN, down.is(block) || down.is(Blocks.CHORUS_FLOWER) || down.is(BlockTags.SUPPORTS_CHORUS_PLANT) || soilDecision.isTrue())
              .trySetValue(UP, up.is(block) || up.is(Blocks.CHORUS_FLOWER))
              .trySetValue(NORTH, north.is(block) || north.is(Blocks.CHORUS_FLOWER))
              .trySetValue(EAST, east.is(block) || east.is(Blocks.CHORUS_FLOWER))
@@ -26,11 +27,12 @@
          if (!state.canSurvive(level, pos)) {
              ticks.scheduleTick(pos, this, 1);
              return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
-@@ -68,12 +_,19 @@
+@@ -68,12 +_,20 @@
              boolean connect = neighbourState.is(this)
                  || neighbourState.is(Blocks.CHORUS_FLOWER)
                  || directionToNeighbour == Direction.DOWN && neighbourState.is(BlockTags.SUPPORTS_CHORUS_PLANT);
 +            if (directionToNeighbour == Direction.DOWN) {
++                // Neo: let the block decide whether it can sustain this plant
 +                var soilDecision = neighbourState.canSustainPlant(level, neighbourPos.relative(directionToNeighbour), directionToNeighbour.getOpposite(), state);
 +                if (!soilDecision.isDefault()) {
 +                    connect = soilDecision.isTrue();
@@ -54,12 +56,15 @@
          BlockState belowState = level.getBlockState(pos.below());
          boolean blockAboveOrBelow = !level.getBlockState(pos.above()).isAir() && !belowState.isAir();
  
-@@ -99,6 +_,8 @@
+@@ -99,6 +_,11 @@
              }
          }
  
++        // Neo: let the block decide whether it can sustain this plant
 +        var soilDecision = belowState.canSustainPlant(level, pos.below(), Direction.UP, state);
-+        if (!soilDecision.isDefault()) return soilDecision.isTrue();
++        if (!soilDecision.isDefault()) {
++            return soilDecision.isTrue();
++        }
          return belowState.is(this) || belowState.is(BlockTags.SUPPORTS_CHORUS_PLANT);
      }
  

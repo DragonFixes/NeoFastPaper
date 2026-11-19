@@ -9,18 +9,19 @@
      public static final MenuType<LoomMenu> LOOM = register("loom", LoomMenu::new);
      public static final MenuType<MerchantMenu> MERCHANT = register("merchant", MerchantMenu::new);
      public static final MenuType<ShulkerBoxMenu> SHULKER_BOX = register("shulker_box", ShulkerBoxMenu::new);
-@@ -54,6 +_,14 @@
+@@ -54,6 +_,15 @@
  
      public T create(int containerId, Inventory inventory) {
          return this.constructor.create(containerId, inventory);
 +    }
 +
++    /// Neo: instantiate a menu of this type with the given extended context
 +    @Override
-+    public T create(int windowId, Inventory playerInv, net.minecraft.network.RegistryFriendlyByteBuf extraData) {
-+        if (this.constructor instanceof net.neoforged.neoforge.network.IContainerFactory) {
-+            return ((net.neoforged.neoforge.network.IContainerFactory<T>) this.constructor).create(windowId, playerInv, extraData);
++    public T create(int containerId, Inventory inventory, net.minecraft.network.RegistryFriendlyByteBuf extraData) {
++        if (this.constructor instanceof net.neoforged.neoforge.network.IContainerFactory<T> factory) {
++            return factory.create(containerId, inventory, extraData);
 +        }
-+        return create(windowId, playerInv);
++        return this.create(containerId, inventory);
      }
  
      @Override

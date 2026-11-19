@@ -15,7 +15,7 @@
  
  public class StartAttacking {
      public static <E extends Mob> BehaviorControl<E> create(StartAttacking.TargetFinder<E> targetFinderFunction) {
-@@ -31,8 +_,23 @@
+@@ -31,8 +_,24 @@
                      if (!body.canAttack(targetEntity)) {
                          return false;
                      }
@@ -34,8 +34,9 @@
 +                    // CraftBukkit end
 +
 +                    net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent changeTargetEvent = net.neoforged.neoforge.common.CommonHooks.onLivingChangeTarget(body, targetEntity, net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.BEHAVIOR_TARGET);
-+                    if (changeTargetEvent.isCanceled() || changeTargetEvent.getNewAboutToBeSetTarget() == null)
++                    if (changeTargetEvent.isCanceled() || changeTargetEvent.getNewAboutToBeSetTarget() == null) {
 +                        return false;
++                    }
 +
 +                    attackTarget.set(changeTargetEvent.getNewAboutToBeSetTarget());
                      cantReachSince.erase();

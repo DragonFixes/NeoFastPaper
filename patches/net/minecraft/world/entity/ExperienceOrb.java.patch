@@ -108,12 +108,13 @@
                  this.setUnderwaterMovement();
              } else if (!colliding) {
                  this.applyGravity();
-@@ -134,7 +_,8 @@
+@@ -134,7 +_,9 @@
              this.applyEffectsFromBlocks();
              float friction = this.getAirDrag();
              if (this.onGround()) {
 -                friction *= this.level().getBlockState(this.getBlockPosBelowThatAffectsMyMovement()).getBlock().getFriction();
 +                BlockPos pos = this.getBlockPosBelowThatAffectsMyMovement();
++                // Neo: use level-sensitive friction getter
 +                friction *= this.level().getBlockState(pos).getFriction(this.level(), pos, this);
              }
  
@@ -233,12 +234,14 @@
          }
  
          return true;
-@@ -280,31 +_,49 @@
+@@ -280,31 +_,52 @@
      public void playerTouch(Player player) {
          if (player instanceof ServerPlayer serverPlayer) {
              if (player.takeXpDelay == 0) {
 -                player.takeXpDelay = 2;
-+                if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp(player, this)).isCanceled()) return;
++                if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerXpEvent.PickupXp(player, this)).isCanceled()) {
++                    return;
++                }
 +                // Paper start - PlayerPickupExperienceEvent
 +                if (!new com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent(serverPlayer.getBukkitEntity(), (org.bukkit.entity.ExperienceOrb) this.getBukkitEntity()).callEvent()) {
 +                    return;
@@ -268,6 +271,7 @@
          if (selected.isPresent()) {
              ItemStack itemStack = selected.get().itemStack();
 -            int toRepairFromXpAmount = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.level(), itemStack, amount);
++            // Neo: let the item decide how much mending affects it
 +            int toRepairFromXpAmount = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.level(), itemStack, (int) (amount * itemStack.getXpRepairRatio()));
              int repair = Math.min(toRepairFromXpAmount, itemStack.getDamageValue());
 +            // CraftBukkit start

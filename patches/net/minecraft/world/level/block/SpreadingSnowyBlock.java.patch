@@ -15,7 +15,7 @@
          if (aboveState.is(Blocks.SNOW) && aboveState.getValue(SnowLayerBlock.LAYERS) == 1) {
              return true;
          }
-@@ -38,25 +_,58 @@
+@@ -38,25 +_,64 @@
      }
  
      private static boolean canPropagate(BlockState state, LevelReader level, BlockPos pos) {
@@ -45,7 +45,10 @@
 +
 +            if (!canStayAlive(cachedChunk, state, pos)) {
 +                // Paper end - Perf: optimize dirt and snow spreading
-+                if (!level.isAreaLoaded(pos, 1)) return; // Forge: prevent loading unloaded chunks when checking neighbor's light and spreading
++                // Neo: prevent loading unloaded chunks when checking neighbor's light and spreading
++                if (!level.isAreaLoaded(pos, 1)) {
++                    return;
++                }
 +                // CraftBukkit start
 +                if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, baseBlock.get().defaultBlockState()).isCancelled()) {
 +                    return;
@@ -53,7 +56,10 @@
 +                // CraftBukkit end
                  level.setBlockAndUpdate(pos, baseBlock.get().defaultBlockState());
              } else {
-+                if (!level.isAreaLoaded(pos, 3)) return; // Forge: prevent loading unloaded chunks when checking neighbor's light and spreading
++                // Neo: prevent loading unloaded chunks when checking neighbor's light and spreading
++                if (!level.isAreaLoaded(pos, 3)) {
++                    return;
++                }
                  if (level.getMaxLocalRawBrightness(pos.above()) >= 9) {
                      BlockState defaultBlockState = this.defaultBlockState();
  

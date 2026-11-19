@@ -8,22 +8,24 @@
  import net.minecraft.network.PacketSendListener;
  import net.minecraft.network.RateKickingConnection;
  import net.minecraft.network.chat.Component;
-@@ -42,7 +_,9 @@
+@@ -42,7 +_,10 @@
  import org.slf4j.Logger;
  
  public class ServerConnectionListener {
 +    private static final boolean disableFlushConsolidation = Boolean.getBoolean("Paper.disableFlushConsolidate"); // Paper - Optimize network
      private static final Logger LOGGER = LogUtils.getLogger();
++    // Neo: make the timeout configurable
 +    private static final int READ_TIMEOUT = Integer.parseInt(System.getProperty("neoforge.readTimeout", "30"));
      private final MinecraftServer server;
      public volatile boolean running;
      private volatile @Nullable UUID sessionId;
-@@ -56,12 +_,30 @@
+@@ -56,12 +_,31 @@
      }
  
      public void startTcpServerListener(@Nullable InetAddress address, int port) throws IOException {
-+        // Paper start - Unix domain socket support
-+        if (address == null) address = new java.net.InetSocketAddress(port).getAddress();
++        if (address == null) {
++            address = new java.net.InetSocketAddress(port).getAddress();
++        }
 +        net.neoforged.neoforge.network.DualStackUtils.checkIPv6(address);
 +        this.startTcpServerListener(new java.net.InetSocketAddress(address, port));
 +    }
@@ -59,7 +61,7 @@
                                      if (ServerConnectionListener.this.server.repliesToStatus()) {
                                          pipeline.addLast("legacy_query", new LegacyQueryHandler(ServerConnectionListener.this.getServer()));
                                      }
-@@ -81,22 +_,63 @@
+@@ -81,22 +_,64 @@
                                      Connection connection = rateLimitPacketsPerSecond > 0
                                          ? new RateKickingConnection(rateLimitPacketsPerSecond)
                                          : new Connection(PacketFlow.SERVERBOUND);
@@ -103,6 +105,7 @@
                          )
 -                        .group(eventLoopGroupHolder.eventLoopGroup())
 -                        .localAddress(address, port)
++                        // Neo: use dedicated event group for thread identification
 +                        .group(eventLoopGroupHolder.serverEventLoopGroup())
 +                        .localAddress(address) // Paper - Unix domain socket support
 +                        .option(ChannelOption.AUTO_READ, false) // CraftBukkit
@@ -125,11 +128,12 @@
      public SocketAddress startMemoryChannel() {
          ChannelFuture newChannel;
          synchronized (this.channels) {
-@@ -124,7 +_,7 @@
+@@ -124,7 +_,8 @@
                          }
                      }
                  )
 -                .group(EventLoopGroupHolder.local().eventLoopGroup())
++                // Neo: use dedicated event group for thread identification
 +                .group(EventLoopGroupHolder.local().serverEventLoopGroup())
                  .localAddress(LocalAddress.ANY)
                  .bind()

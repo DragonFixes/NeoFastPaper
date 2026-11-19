@@ -7,7 +7,7 @@
  import net.minecraft.core.BlockPos;
  import net.minecraft.server.level.ServerLevel;
  import net.minecraft.world.entity.EntityEvent;
-@@ -16,9 +_,18 @@
+@@ -16,9 +_,19 @@
  
  public class MinecartSpawner extends AbstractMinecart {
      private final BaseSpawner spawner = new BaseSpawner() {
@@ -20,6 +20,7 @@
              level.broadcastEntityEvent(MinecartSpawner.this, (byte)id);
 +        }
 +
++        /// Neo: {@return the owner of this spawner}
 +        @Override
 +        public com.mojang.datafixers.util.Either<net.minecraft.world.level.block.entity.BlockEntity, net.minecraft.world.entity.Entity> getOwner() {
 +            return com.mojang.datafixers.util.Either.right(MinecartSpawner.this);

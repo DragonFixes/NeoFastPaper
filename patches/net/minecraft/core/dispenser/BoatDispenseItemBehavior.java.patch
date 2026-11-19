@@ -10,7 +10,7 @@
  
  public class BoatDispenseItemBehavior extends DefaultDispenseItemBehavior {
      private final DefaultDispenseItemBehavior defaultDispenseItemBehavior = new DefaultDispenseItemBehavior();
-@@ -29,27 +_,60 @@
+@@ -29,27 +_,61 @@
          double spawnY = center.y() + direction.getStepY() * 1.125F;
          double spawnZ = center.z() + direction.getStepZ() * justOutsideDispenser;
          BlockPos frontPos = source.pos().relative(direction);
@@ -71,6 +71,7 @@
          return dispensed;
 +    }
 +
++    /// Neo: {@return whether the given fluid supports boating with the given boat}
 +    private static boolean canBoatInFluid(@org.jspecify.annotations.Nullable AbstractBoat boat, net.minecraft.world.level.material.FluidState fluid) {
 +        return boat != null ? boat.canBoatInFluid(fluid) : fluid.is(FluidTags.WATER);
      }

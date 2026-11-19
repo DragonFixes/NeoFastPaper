@@ -37,7 +37,7 @@
          this.entity.updateDataBeforeSync();
          List<Entity> passengers = this.entity.getPassengers();
          if (!passengers.equals(this.lastPassengers)) {
-@@ -101,11 +_,14 @@
+@@ -101,11 +_,15 @@
              this.lastPassengers = passengers;
          }
  
@@ -51,6 +51,7 @@
 +            // Paper end - Make item frame map cursor update interval configurable
                  MapId id = itemStack.get(DataComponents.MAP_ID);
 -                MapItemSavedData data = MapItem.getSavedData(id, this.level);
++                // Neo: give items control over the source of the map data
 +                MapItemSavedData data = MapItem.getSavedData(itemStack, this.level);
                  if (data != null) {
                      for (ServerPlayer player : this.level.players()) {
@@ -94,7 +95,7 @@
      }
  
      public void addPairing(ServerPlayer player) {
-@@ -298,22 +_,32 @@
+@@ -298,22 +_,34 @@
          this.sendPairingData(player, packets::add);
          player.connection.send(new ClientboundBundlePacket(packets));
          this.entity.startSeenByPlayer(player);
@@ -102,6 +103,7 @@
      }
  
 -    public void sendPairingData(ServerPlayer player, Consumer<Packet<ClientGamePacketListener>> broadcast) {
++    // Neo: widen packet generic to support custom payload packets
 +    public void sendPairingData(ServerPlayer player, Consumer<Packet<? super ClientGamePacketListener>> broadcast) {
          this.entity.updateDataBeforeSync();
          if (this.entity.isRemoved()) {
@@ -114,6 +116,7 @@
  
          Packet<ClientGamePacketListener> packet = this.entity.getAddEntityPacket(this);
          broadcast.accept(packet);
++        // Neo: allow entities to send custom packets in the pairing bundle
 +        this.entity.sendPairingData(player, payload -> broadcast.accept(payload.toVanillaClientbound()));
          if (this.trackedDataValues != null) {
              broadcast.accept(new ClientboundSetEntityDataPacket(this.entity.getId(), this.trackedDataValues));

@@ -1,9 +1,11 @@
 --- a/net/minecraft/server/gui/MinecraftServerGui.java
 +++ b/net/minecraft/server/gui/MinecraftServerGui.java
-@@ -39,6 +_,11 @@
+@@ -39,6 +_,13 @@
      private Thread logAppenderThread;
      private final Collection<Runnable> finalizers = Lists.newArrayList();
      private final AtomicBoolean isClosing = new AtomicBoolean();
++    /// Neo: countdown latch used to block logging until the GUI is fully configured
++    private final java.util.concurrent.CountDownLatch startupLatch = new java.util.concurrent.CountDownLatch(1);
 +    // Purpur start - GUI Improvements
 +    private final CommandHistory history = new CommandHistory();
 +    private String currentCommand = "";
@@ -92,18 +94,15 @@
          chatArea.addFocusListener(new FocusAdapter() {
              @Override
              public void focusGained(FocusEvent arg0) {
-@@ -136,8 +_,10 @@
-         return panel;
-     }
+@@ -138,6 +_,7 @@
  
-+    private java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
      public void start() {
          this.logAppenderThread.start();
-+        latch.countDown();
++        this.startupLatch.countDown();
      }
  
      public void close() {
-@@ -150,25 +_,41 @@
+@@ -150,25 +_,43 @@
          this.finalizers.forEach(Runnable::run);
      }
  
@@ -111,8 +110,10 @@
 +    private static final java.util.regex.Pattern ANSI = java.util.regex.Pattern.compile("\\x1B\\[([0-9]{1,2}(;[0-9]{1,2})*)?[m|K]"); // CraftBukkit
 +    public void print(org.purpurmc.purpur.gui.JColorTextPane console, JScrollPane scrollPane, String line) {
 +        try {
-+            latch.await();
-+        } catch (InterruptedException e){} //Prevent logging until after constructor has ended.
++            // Neo: prevent logging until the GUI is fully configured
++            this.startupLatch.await();
++        } catch (InterruptedException ignored) {}
++
          if (!SwingUtilities.isEventDispatchThread()) {
              SwingUtilities.invokeLater(() -> this.print(console, scrollPane, line));
          } else {

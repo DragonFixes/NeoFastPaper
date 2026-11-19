@@ -8,7 +8,7 @@
  import net.minecraft.core.Holder;
  import net.minecraft.core.HolderLookup;
  import net.minecraft.core.RegistryAccess;
-@@ -50,12 +_,14 @@
+@@ -50,12 +_,15 @@
      private static final Logger LOGGER = LogUtils.getLogger();
      private static final Pattern SHA1 = Pattern.compile("^[a-fA-F0-9]{40}$");
      private static final Splitter COMMA_SPLITTER = Splitter.on(',').trimResults();
@@ -17,6 +17,7 @@
      public static final String MANAGEMENT_SERVER_TLS_KEYSTORE_KEY = "management-server-tls-keystore";
      public static final String MANAGEMENT_SERVER_TLS_KEYSTORE_PASSWORD_KEY = "management-server-tls-keystore-password";
 -    public final boolean onlineMode = this.get("online-mode", true);
++    // Neo: default online-mode to false in dev environments
 +    public final boolean onlineMode = this.get("online-mode", !net.minecraft.SharedConstants.IS_RUNNING_IN_IDE);
      public final boolean preventProxyConnections = this.get("prevent-proxy-connections", false);
      public final String serverIp = this.get("server-ip", "");

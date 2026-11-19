@@ -9,7 +9,7 @@
          DispenserBlockEntity blockEntity = level.getBlockEntity(pos, BlockEntityTypes.DROPPER).orElse(null);
          if (blockEntity == null) {
              LOGGER.warn("Ignoring dispensing attempt for Dropper without matching block entity at {}", pos);
-@@ -46,22 +_,51 @@
+@@ -46,22 +_,53 @@
              BlockSource source = new BlockSource(level, pos, state, blockEntity);
              int slot = blockEntity.getRandomSlot(level.getRandom());
              if (slot < 0) {
@@ -21,10 +21,12 @@
                  if (!itemStack.isEmpty()) {
                      Direction direction = level.getBlockState(pos).getValue(FACING);
 -                    Container into = HopperBlockEntity.getContainerAt(level, pos.relative(direction));
-+                    var into = HopperBlockEntity.getContainerOrHandlerAt(level, pos.relative(direction), direction.getOpposite());
++                    // Neo: support both containers and resource handlers
++                    var containerOrHandler = HopperBlockEntity.getContainerOrHandlerAt(level, pos.relative(direction), direction.getOpposite());
++                    Container into = containerOrHandler.container();
                      ItemStack remaining;
 -                    if (into == null) {
-+                    if (into.isEmpty()) {
++                    if (containerOrHandler.isEmpty()) {
 +                        if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockPreDispenseEvent(level, pos, itemStack, slot)) return; // Paper - Add BlockPreDispenseEvent
                          remaining = DISPENSE_BEHAVIOUR.dispense(source, itemStack);
                      } else {
@@ -32,23 +34,23 @@
 -                        if (remaining.isEmpty()) {
 -                            remaining = itemStack.copy();
 -                            remaining.shrink(1);
-+                        if (into.container() != null) {
++                        if (into != null) {
 +                            // CraftBukkit start - Fire event when pushing items into other inventories
 +                            org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack.copyWithCount(1));
 +
 +                            org.bukkit.inventory.Inventory destinationInventory;
 +                            // Have to special case large chests as they work oddly
-+                            if (into.container() instanceof net.minecraft.world.CompoundContainer compoundContainer) {
++                            if (into instanceof net.minecraft.world.CompoundContainer compoundContainer) {
 +                                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
 +                            } else {
-+                                destinationInventory = into.container().getOwner().getInventory();
++                                destinationInventory = into.getOwner().getInventory();
 +                            }
 +
 +                            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
 +                            if (!event.callEvent()) {
 +                                return;
 +                            }
-+                            remaining = HopperBlockEntity.addItem(blockEntity, into.container(), org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()), direction.getOpposite());
++                            remaining = HopperBlockEntity.addItem(blockEntity, into, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()), direction.getOpposite());
 +                            if (event.getItem().equals(oitemstack) && remaining.isEmpty()) {
 +                                // CraftBukkit end
 +                                remaining = itemStack.copy();
@@ -59,7 +61,7 @@
 +                            }
                          } else {
 -                            remaining = itemStack.copy();
-+                            remaining = net.neoforged.neoforge.transfer.item.ItemUtil.insertItemReturnRemaining(into.itemHandler(), itemStack.copyWithCount(1), false, null);
++                            remaining = net.neoforged.neoforge.transfer.item.ItemUtil.insertItemReturnRemaining(containerOrHandler.itemHandler(), itemStack.copyWithCount(1), false, null);
 +                            if (remaining.isEmpty()) {
 +                                remaining = itemStack.copy();
 +                                remaining.shrink(1);

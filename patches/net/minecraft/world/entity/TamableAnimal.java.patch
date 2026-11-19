@@ -16,8 +16,8 @@
 -        this.heal(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal);
 +        this.heal(foodProperties != null ? healingFactor * foodProperties.nutrition() : defaultHeal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // CraftBukkit
          this.playEatingSound();
-+        this.usePlayerItem(player, hand, itemStack);
-+        this.gameEvent(net.minecraft.world.level.gameevent.GameEvent.EAT); // Neo: add EAT game event
++        // Neo: dispatch EAT game event
++        this.gameEvent(net.minecraft.world.level.gameevent.GameEvent.EAT);
      }
  
      public boolean isInSittingPose() {
@@ -35,15 +35,17 @@
          byte current = this.entityData.get(DATA_FLAGS_ID);
          if (value) {
              this.entityData.set(DATA_FLAGS_ID, (byte)(current | 1));
-@@ -221,13 +_,21 @@
+@@ -221,13 +_,23 @@
  
      @Override
      public void die(DamageSource source) {
-+        // FORGE: Super moved to top so that death message would be cancelled properly
++        // Neo: Super moved to top so that death message would be canceled properly
 +        net.minecraft.network.chat.Component deathMessage = this.getCombatTracker().getDeathMessage();
 +        super.die(source);
 +
-+        if (this.dead)
++        if (!this.dead) {
++            return;
++        }
          if (this.level() instanceof ServerLevel serverLevel
              && serverLevel.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES)
              && this.getOwner() instanceof ServerPlayer serverPlayer) {

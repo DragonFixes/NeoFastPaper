@@ -21,13 +21,11 @@
  public class ItemEntity extends Entity implements TraceableEntity {
      private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData.defineId(ItemEntity.class, EntityDataSerializers.ITEM_STACK);
      private static final float FLOAT_HEIGHT = 0.1F;
-@@ -53,6 +_,20 @@
+@@ -53,6 +_,18 @@
      public @Nullable EntityReference<Entity> thrower;
      public @Nullable UUID target;
      public final float bobOffs = this.random.nextFloat() * (float) Math.PI * 2.0F;
-+    /**
-+     * The maximum age of this EntityItem. The item is expired once this is reached.
-+     */
++    /// Neo: The maximum age of this EntityItem. The item is expired once this is reached.
 +    public int lifespan = ItemEntity.LIFETIME;
 +
 +    public boolean canMobPickup = true; // Paper - Item#canEntityPickup
@@ -42,23 +40,25 @@
  
      public ItemEntity(EntityType<? extends ItemEntity> type, Level level) {
          super(type, level);
-@@ -64,6 +_,7 @@
+@@ -64,6 +_,8 @@
          this.setPos(x, y, z);
          this.setItem(itemStack);
          this.setDeltaMovement(this.random.nextDouble() * 0.2 - 0.1, 0.2, this.random.nextDouble() * 0.2 - 0.1);
++        // Neo: let the item decide the lifespan of the entity
 +        this.lifespan = (itemStack.getItem() == null ? LIFETIME : itemStack.getEntityLifespan(level));
      }
  
      public ItemEntity(Level level, double x, double y, double z, ItemStack itemStack, double deltaX, double deltaY, double deltaZ) {
-@@ -71,6 +_,7 @@
+@@ -71,6 +_,8 @@
          this.setPos(x, y, z);
          this.setItem(itemStack);
          this.setDeltaMovement(deltaX, deltaY, deltaZ);
++        // Neo: let the item decide the lifespan of the entity
 +        this.lifespan = (itemStack.getItem() == null ? LIFETIME : itemStack.getEntityLifespan(level));
      }
  
      @Override
-@@ -102,14 +_,54 @@
+@@ -102,14 +_,57 @@
      }
  
      @Override
@@ -108,7 +108,10 @@
      @Override
      public void tick() {
 +        lagCompensation(); // DivineMC - Lag compensation
-+        if (getItem().onEntityItemUpdate(this)) return;
++        // Neo: let the item handle entity ticking
++        if (this.getItem().onEntityItemUpdate(this)) {
++            return;
++        }
          if (this.getItem().isEmpty()) {
 -            this.discard();
 +            this.discard(EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
@@ -126,7 +129,7 @@
              if (this.isInWater() && this.getFluidHeight(FluidTags.WATER) > 0.1F) {
                  this.setUnderwaterMovement();
              } else if (this.isInLava() && this.getFluidHeight(FluidTags.LAVA) > 0.1F) {
-@@ -144,8 +_,12 @@
+@@ -144,8 +_,13 @@
                  this.applyEffectsFromBlocks();
                  float airDrag = this.getAirDrag();
                  float groundFriction = airDrag;
@@ -137,6 +140,7 @@
 +                } else if (this.onGround()) {
 +                // Paper end - Friction API
 +                    BlockPos groundPos = getBlockPosBelowThatAffectsMyMovement();
++                    // Neo: use level-sensitive friction getter
 +                    groundFriction *= this.level().getBlockState(groundPos).getFriction(level(), groundPos, this);
                  }
  
@@ -282,10 +286,11 @@
      }
  
      @Override
-@@ -309,11 +_,17 @@
+@@ -309,11 +_,18 @@
          output.putShort("Health", (short)this.health);
          output.putShort("Age", (short)this.age);
          output.putShort("PickupDelay", (short)this.pickupDelay);
++        // Neo: store item-controlled lifespan
 +        output.putInt("Lifespan", this.lifespan);
          EntityReference.store(this.thrower, output, "Thrower");
          output.storeNullable("Owner", UUIDUtil.CODEC, this.target);
@@ -300,10 +305,11 @@
      }
  
      @Override
-@@ -321,11 +_,21 @@
+@@ -321,11 +_,22 @@
          this.health = input.getShortOr("Health", (short)5);
          this.age = input.getShortOr("Age", (short)0);
          this.pickupDelay = input.getShortOr("PickupDelay", (short)0);
++        // Neo: read item-controlled lifespan, if present
 +        this.lifespan = input.getIntOr("Lifespan", ItemEntity.LIFETIME);
          this.target = input.read("Owner", UUIDUtil.CODEC).orElse(null);
          this.thrower = EntityReference.read(input, "Thrower");
@@ -418,7 +424,7 @@
                      itemStack.setCount(orgCount);
                  }
  
-@@ -375,12 +_,28 @@
+@@ -375,12 +_,26 @@
  
      public void setItem(ItemStack itemStack) {
          this.getEntityData().set(DATA_ITEM, itemStack);
@@ -435,10 +441,8 @@
          this.target = target;
      }
  
-+    /**
-+     * Neo: Add getter for ItemEntity's {@link ItemEntity#target target}.
-+     * @return The {@link ItemEntity#target target} that can pick up this item entity (if {@code null}, anyone can pick it up)
-+     */
++    /// Neo: {@return the UUID of the target that can pick up this item entity}
++    /// If `null` anyone can pick up this item entity.
 +    @Nullable
 +    public UUID getTarget() {
 +        return this.target;

@@ -103,15 +103,25 @@
      private final boolean isClientSide;
      private final BiomeManager biomeManager;
      private final ResourceKey<Level> dimension;
-@@ -132,6 +_,734 @@
+@@ -132,6 +_,744 @@
      private final DamageSources damageSources;
      private final PalettedContainerFactory palettedContainerFactory;
      private long subTickCount;
++    /// Neo: holds the order in which neighbor updates should be triggered
++    private static final Direction[] NEIGHBOR_UPDATE_LIST = java.util.stream.Stream.concat(Direction.Plane.HORIZONTAL.stream(), Direction.Plane.VERTICAL.stream()).toArray(Direction[]::new);
++    /// Neo: indicates whether block snapshots are currently being rolled back
 +    public boolean restoringBlockSnapshots = false;
++    /// Neo: indicates whether block snapshots are currently being captured
 +    public boolean captureBlockSnapshots = false;
++    /// Neo: holds the captured block snapshots
 +    public java.util.ArrayList<net.neoforged.neoforge.common.util.BlockSnapshot> capturedBlockSnapshots = new java.util.ArrayList<>();
-+    private final java.util.ArrayList<BlockEntity> freshBlockEntities = new java.util.ArrayList<>();
-+    private final java.util.ArrayList<BlockEntity> pendingFreshBlockEntities = new java.util.ArrayList<>();
++    /// Neo: holds all BEs which were added and haven't had [BlockEntity#onLoad()] called yet
++    private final List<BlockEntity> freshBlockEntities = new java.util.ArrayList<>();
++    /// Neo: holds all BEs which were added during BE ticking and haven't had [BlockEntity#onLoad()] called yet
++    private final List<BlockEntity> pendingFreshBlockEntities = new java.util.ArrayList<>();
++    /// @deprecated Neo: non-functional
++    @Deprecated(forRemoval = true, since = "26.3")
++    private double maxEntityRadius = 2.0D;
 +
 +    // CraftBukkit start
 +    public final io.papermc.paper.antixray.ChunkPacketBlockController chunkPacketBlockController; // Paper - Anti-Xray
@@ -1062,12 +1072,12 @@
          if (!this.isInValidBounds(pos)) {
              return false;
          }
-@@ -226,11 +_,58 @@
+@@ -226,11 +_,60 @@
  
          LevelChunk chunk = this.getChunkAt(pos);
          Block block = blockState.getBlock();
 +
-+        pos = pos.immutable(); // Forge - prevent mutable BlockPos leaks
++        pos = pos.immutable(); // Neo - prevent mutable BlockPos leaks
 +        net.neoforged.neoforge.common.util.BlockSnapshot blockSnapshot = null;
 +        if (this.captureBlockSnapshots && !this.isClientSide) {
 +            blockSnapshot = net.neoforged.neoforge.common.util.BlockSnapshot.create(this.dimension, this, pos, updateFlags);
@@ -1092,7 +1102,9 @@
          BlockState oldState = chunk.setBlockState(pos, blockState, updateFlags);
 +        this.chunkPacketBlockController.onBlockChange(this, pos, blockState, oldState, updateFlags, updateLimit); // Paper - Anti-Xray
          if (oldState == null) {
-+            if (blockSnapshot != null) this.capturedBlockSnapshots.remove(blockSnapshot);
++            if (blockSnapshot != null) {
++                this.capturedBlockSnapshots.remove(blockSnapshot);
++            }
 +            // CraftBukkit start - remove blockstate if failed (or the same)
 +            if (this.captureBlockStates && captured) {
 +                this.capturedBlockStates.remove(pos);
@@ -1116,13 +1128,13 @@
 +        return true;
 +    }
 +
-+    // Split off from original setBlockState(BlockPos, BlockState, int, int) method in order to directly send client and physic updates
++    /// Neo: split off from [#setBlock(BlockPos, BlockState, int, int)] in order to directly send client and physic updates
 +    public void markAndNotifyBlock(BlockPos pos, @Nullable LevelChunk chunk, BlockState oldState, BlockState blockState, int updateFlags, int updateLimit) {
 +        Block block = blockState.getBlock();
          BlockState newState = this.getBlockState(pos);
          if (newState == blockState) {
              if (oldState != newState) {
-@@ -253,15 +_,66 @@
+@@ -253,15 +_,67 @@
              if ((updateFlags & 16) == 0 && updateLimit > 0) {
                  int neighbourUpdateFlags = updateFlags & -34;
                  oldState.updateIndirectNeighbourShapes(this, pos, neighbourUpdateFlags, updateLimit - 1);
@@ -1148,6 +1160,7 @@
 -
 -        return true;
 -    }
++            // Neo: notify the block that its state changed
 +            blockState.onBlockStateChange(this, pos, oldState);
 +        }
 +    }
@@ -1280,7 +1293,7 @@
          return chunk.getBlockState(pos);
      }
  
-@@ -452,41 +_,96 @@
+@@ -452,41 +_,101 @@
      }
  
      public void addBlockEntityTicker(TickingBlockEntity ticker) {
@@ -1288,6 +1301,7 @@
          (this.tickingBlockEntities ? this.pendingBlockEntityTickers : this.blockEntityTickers).add(ticker);
      }
  
++    /// Neo: capture the given newly added BEs to call [BlockEntity#onLoad()] on
 +    public void addFreshBlockEntities(java.util.Collection<BlockEntity> beList) {
 +        if (this.tickingBlockEntities) {
 +            this.pendingFreshBlockEntities.addAll(beList);
@@ -1297,11 +1311,13 @@
 +    }
 +
      public void tickBlockEntities() {
++        // Neo: transfer new BEs added during the last tick while ticking BEs
 +        if (!this.pendingFreshBlockEntities.isEmpty()) {
 +            this.freshBlockEntities.addAll(this.pendingFreshBlockEntities);
 +            this.pendingFreshBlockEntities.clear();
 +        }
          this.tickingBlockEntities = true;
++        // Neo: call onLoad() on newly added BEs
 +        if (!this.freshBlockEntities.isEmpty()) {
 +            // NeoForge's BlockEntity.onLoad() hook runs here, on the first block entity tick after the chunk is added.
 +            // Only call onLoad() on BEs which have been fully added to the level, prevents crashes with BEs that
@@ -1365,6 +1381,8 @@
 +            getCraftServer().getPluginManager().callEvent(new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerInternalException(msg, t))); // Paper - ServerExceptionEvent
 +            entity.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DISCARD);
 +            // Paper end - Prevent block entity and entity crashes
++        } finally {
++            net.neoforged.neoforge.server.timings.TimeTracker.ENTITY_UPDATE.trackEnd(entity);
 +        }
 +        this.moonrise$midTickTasks(); // Paper - rewrite chunk system
 +    }
@@ -1418,11 +1436,12 @@
              this.getChunkAt(pos).addAndRegisterBlockEntity(blockEntity);
          }
      }
-@@ -630,6 +_,7 @@
+@@ -630,6 +_,8 @@
          if (this.isInValidBounds(pos)) {
              this.getChunkAt(pos).removeBlockEntity(pos);
          }
-+        this.updateNeighbourForOutputSignal(pos, getBlockState(pos).getBlock()); //Notify neighbors of changes
++        // Neo: Notify neighbors of changes
++        this.updateNeighbourForOutputSignal(pos, this.getBlockState(pos).getBlock());
      }
  
      public boolean isLoaded(BlockPos pos) {
@@ -1585,11 +1604,12 @@
  
      public <T extends Entity> boolean hasEntities(EntityTypeTest<Entity, T> type, AABB bb, Predicate<? super T> selector) {
          Profiler.get().incrementCounter("hasEntities");
-@@ -783,7 +_,7 @@
+@@ -783,7 +_,8 @@
          return this.getPlayerByUUID(uuid);
      }
  
 -    public abstract Collection<EnderDragonPart> dragonParts();
++    // Neo: widen generic to support non-dragon part entities
 +    public abstract Collection<? extends net.neoforged.neoforge.entity.PartEntity<?>> dragonParts();
  
      public void blockEntityChanged(BlockPos pos) {
@@ -1612,12 +1632,9 @@
      }
  
      public CrashReportCategory fillReportDetails(CrashReport report) {
-@@ -915,17 +_,20 @@
- 
+@@ -916,16 +_,20 @@
      public abstract Scoreboard getScoreboard();
  
-+    private static final Direction[] NEIGHBOR_UPDATE_LIST = java.util.stream.Stream.concat(Direction.Plane.HORIZONTAL.stream(), Direction.Plane.VERTICAL.stream()).toArray(Direction[]::new);
-+
      public void updateNeighbourForOutputSignal(BlockPos pos, Block changedBlock) {
 -        for (Direction direction : Direction.Plane.HORIZONTAL) {
 +        // Neo: send update to vertical directions as well, after horizontal ones
@@ -1625,11 +1642,11 @@
              BlockPos relativePos = pos.relative(direction);
              if (this.hasChunkAt(relativePos)) {
                  BlockState state = this.getBlockState(relativePos);
--                if (state.is(Blocks.COMPARATOR)) {
--                    this.neighborChanged(state, relativePos, changedBlock, null, false);
--                } else if (state.isRedstoneConductor(this, relativePos)) {
++                // Neo: broken BE update handling patch, requires BC to fix
 +                state.onNeighborChange(this, relativePos, pos);
-+                if (state.isRedstoneConductor(this, relativePos)) {
+                 if (state.is(Blocks.COMPARATOR)) {
+                     this.neighborChanged(state, relativePos, changedBlock, null, false);
+                 } else if (state.isRedstoneConductor(this, relativePos)) {
                      relativePos = relativePos.relative(direction);
                      state = this.getBlockState(relativePos);
 -                    if (state.is(Blocks.COMPARATOR)) {
@@ -1638,29 +1655,27 @@
                          this.neighborChanged(state, relativePos, changedBlock, null, false);
                      }
                  }
-@@ -990,6 +_,18 @@
-         return this.biomeManager;
-     }
- 
-+    private double maxEntityRadius = 2.0D;
-+    @Override
-+    public double getMaxEntityRadius() {
-+        return maxEntityRadius;
-+    }
-+    @Override
-+    public double increaseMaxEntityRadius(double value) {
-+        if (value > maxEntityRadius)
-+            maxEntityRadius = value;
-+        return maxEntityRadius;
-+    }
-+
-     public final boolean isDebug() {
-         return this.isDebug;
-     }
-@@ -1022,12 +_,24 @@
+@@ -1022,12 +_,41 @@
          return this.palettedContainerFactory;
      }
  
++    /// @deprecated Neo: non-functional
++    @Override
++    @Deprecated(forRemoval = true, since = "26.3")
++    public double getMaxEntityRadius() {
++        return this.maxEntityRadius;
++    }
++
++    /// @deprecated Neo: non-functional
++    @Override
++    @Deprecated(forRemoval = true, since = "26.3")
++    public double increaseMaxEntityRadius(double value) {
++        if (value > this.maxEntityRadius) {
++            this.maxEntityRadius = value;
++        }
++        return this.maxEntityRadius;
++    }
++
 +    // Paper start - optimize redstone (Alternate Current)
 +    public alternate.current.wire.WireHandler getWireHandler() {
 +        // This method is overridden in ServerLevel.

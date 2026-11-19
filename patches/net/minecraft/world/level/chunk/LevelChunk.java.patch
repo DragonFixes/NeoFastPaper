@@ -9,7 +9,7 @@
      private static final Logger LOGGER = LogUtils.getLogger();
      private static final TickingBlockEntity NULL_TICKER = new TickingBlockEntity() {
          @Override
-@@ -87,8 +_,8 @@
+@@ -87,14 +_,63 @@
          }
      };
      private final Map<BlockPos, LevelChunk.RebindableTickingBlockEntityWrapper> tickersInLevel = Maps.newHashMap();
@@ -20,10 +20,12 @@
      private @Nullable Supplier<FullChunkStatus> fullStatus;
      private LevelChunk.@Nullable PostLoadProcessor postLoad;
      private final Int2ObjectMap<GameEventListenerRegistry> gameEventListenerRegistrySections;
-@@ -96,6 +_,53 @@
+     private final LevelChunkTicks<Block> blockTicks;
      private final LevelChunkTicks<Fluid> fluidTicks;
      private LevelChunk.UnsavedListener unsavedListener = chunkPos -> {};
- 
++    /// Neo: Threadsafe lighting system for [BlockEntity]s that change lighting based on dynamic data changing.
++    private final net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager auxLightManager = new net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager(this);
++
 +    // CraftBukkit start
 +    public boolean mustNotSave;
 +    public boolean needsDecoration;
@@ -70,10 +72,9 @@
 +        return this.getFluidState(x, y, z);
 +    }
 +    // Paper end - get block chunk optimisation
-+
+ 
      public LevelChunk(Level level, ChunkPos pos) {
          this(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0L, null, null, null);
-     }
 @@ -111,7 +_,7 @@
          LevelChunk.@Nullable PostLoadProcessor postLoad,
          @Nullable BlendingData blendingData
@@ -220,11 +221,12 @@
      }
  
      @Override
-@@ -293,10 +_,10 @@
+@@ -293,10 +_,11 @@
              this.level.getChunkSource().onSectionEmptinessChanged(this.chunkPos.x(), SectionPos.blockToSectionCoord(y), this.chunkPos.z(), isEmpty);
          }
  
 -        if (LightEngine.hasDifferentLightProperties(oldState, state)) {
++        // Neo: use level-sensitive light property check
 +        if (LightEngine.hasDifferentLightProperties(this, pos, oldState, state)) {
              ProfilerFiller profiler = Profiler.get();
              profiler.push("updateSkyLightSources");
@@ -233,11 +235,12 @@
              profiler.popPush("queueCheckLight");
              this.level.getChunkSource().getLightEngine().checkBlock(pos);
              profiler.pop();
-@@ -324,7 +_,7 @@
+@@ -324,7 +_,8 @@
              return null;
          }
  
 -        if (!this.level.isClientSide() && (flags & 512) == 0) {
++        // Neo: inhibit callback while capturing block snapshots
 +        if (!this.level.isClientSide() && !this.level.captureBlockSnapshots && (flags & 512) == 0) {
              state.onPlace(this.level, pos, oldState, movedByPiston);
          }
@@ -270,10 +273,11 @@
          }
  
          return blockEntity;
-@@ -402,6 +_,7 @@
+@@ -402,6 +_,8 @@
  
              this.level.onBlockEntityAdded(blockEntity);
              this.updateBlockEntityTicker(blockEntity);
++            // Neo: capture added BEs for onLoad() callback
 +            this.level.addFreshBlockEntities(java.util.List.of(blockEntity));
          }
      }
@@ -293,24 +297,26 @@
          } else {
              BlockState cachedBlockState = blockEntity.getBlockState();
              if (blockState != cachedBlockState) {
-@@ -445,6 +_,7 @@
+@@ -445,6 +_,8 @@
              BlockEntity previousEntry = this.blockEntities.put(pos.immutable(), blockEntity);
              if (previousEntry != null && previousEntry != blockEntity) {
                  previousEntry.setRemoved();
-+                auxLightManager.removeLightAt(pos);
++                // Neo: remove dynamic light entry if a previous BE existed
++                this.auxLightManager.removeLightAt(pos);
              }
          }
      }
-@@ -453,9 +_,14 @@
+@@ -453,9 +_,15 @@
      public @Nullable CompoundTag getBlockEntityNbtForSaving(BlockPos blockPos, HolderLookup.Provider registryAccess) {
          BlockEntity blockEntity = this.getBlockEntity(blockPos);
          if (blockEntity != null && !blockEntity.isRemoved()) {
++            // Neo: prevent errors during BE serialization from crashing the game
 +            try {
              CompoundTag result = blockEntity.saveWithFullMetadata(this.level.registryAccess());
              result.putBoolean("keepPacked", false);
              return result;
 +            } catch (Exception e) {
-+                LOGGER.error("A BlockEntity type {} has thrown an exception trying to write state. It will not persist, Report this to the mod author", blockEntity.getClass().getName(), e);
++                LOGGER.error("A BlockEntity of type {} has thrown an exception trying to write state. It will not persist, report this to the mod author", blockEntity.getClass().getName(), e);
 +                return null;
 +            }
          }
@@ -328,11 +334,12 @@
              if (removeThis != null) {
                  if (this.level instanceof ServerLevel serverLevel) {
                      this.removeGameEventListener(removeThis, serverLevel);
-@@ -478,6 +_,7 @@
+@@ -478,6 +_,8 @@
                  }
  
                  removeThis.setRemoved();
-+                auxLightManager.removeLightAt(pos);
++                // Neo: remove dynamic light entry of the removed BE
++                this.auxLightManager.removeLightAt(pos);
              }
          }
  
@@ -429,11 +436,12 @@
      public boolean isEmpty() {
          return false;
      }
-@@ -533,7 +_,7 @@
+@@ -533,7 +_,8 @@
              chunkData.forEachBlockEntityTag(chunkX, chunkZ, (pos, type, tag) -> {
                  BlockEntity blockEntity = this.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
                  if (blockEntity != null && tag != null && blockEntity.getType() == type) {
 -                    blockEntity.loadWithComponents(TagValueInput.create(reporter.forChild(blockEntity.problemPath()), this.level.registryAccess(), tag));
++                    // Neo: let the BE handle update tag separate from disk serialization
 +                    blockEntity.handleUpdateTag(TagValueInput.create(reporter.forChild(blockEntity.problemPath()), this.level.registryAccess(), tag));
                  }
              });
@@ -459,18 +467,20 @@
      }
  
      private @Nullable BlockEntity promotePendingBlockEntity(BlockPos pos, CompoundTag tag) {
-@@ -672,6 +_,7 @@
+@@ -672,6 +_,8 @@
      }
  
      public void clearAllBlockEntities() {
++        // Neo: notify BEs of their owning chunk being unloaded
 +        this.blockEntities.values().forEach(BlockEntity::onChunkUnloaded);
          this.blockEntities.values().forEach(BlockEntity::setRemoved);
          this.blockEntities.clear();
          this.tickersInLevel.values().forEach(ticker -> ticker.rebind(NULL_TICKER));
-@@ -679,6 +_,7 @@
+@@ -679,6 +_,8 @@
      }
  
      public void registerAllBlockEntitiesAfterLevelLoad() {
++        // Neo: capture added BEs for onLoad() callback
 +        this.level.addFreshBlockEntities(this.blockEntities.values());
          this.blockEntities.values().forEach(blockEntity -> {
              if (this.level instanceof ServerLevel serverLevel) {
@@ -483,21 +493,18 @@
          BlockState state = blockEntity.getBlockState();
          BlockEntityTicker<T> ticker = state.getTicker(this.level, (BlockEntityType<T>)blockEntity.getType());
          if (ticker == null) {
-@@ -724,6 +_,19 @@
+@@ -724,6 +_,16 @@
          return new LevelChunk.BoundTickingBlockEntity<>(blockEntity, ticker);
      }
  
-+    // Neo: Threadsafe lighting system for BlockEntities that change lighting based on dynamic data changing.
-+    private final net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager auxLightManager = new net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager(this);
-+
 +    @Override
 +    public net.neoforged.neoforge.common.world.LevelChunkAuxiliaryLightManager getAuxLightManager(ChunkPos pos) {
-+        return auxLightManager;
++        return this.auxLightManager;
 +    }
 +
 +    @Override
 +    public final void syncData(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
-+        net.neoforged.neoforge.attachment.AttachmentSync.syncChunkUpdate(this, getAttachmentHolder(), type);
++        net.neoforged.neoforge.attachment.AttachmentSync.syncChunkUpdate(this, this.getAttachmentHolder(), type);
 +    }
 +
      private class BoundTickingBlockEntity<T extends BlockEntity> implements TickingBlockEntity {
@@ -525,7 +532,7 @@
                  if (LevelChunk.this.isTicking(pos)) {
                      try {
                          ProfilerFiller profiler = Profiler.get();
-+                        net.neoforged.neoforge.server.timings.TimeTracker.BLOCK_ENTITY_UPDATE.trackStart(blockEntity);
++                        net.neoforged.neoforge.server.timings.TimeTracker.BLOCK_ENTITY_UPDATE.trackStart(this.blockEntity);
                          profiler.push(this::getType);
                          BlockState blockState = LevelChunk.this.getBlockState(pos);
                          if (this.blockEntity.getType().isValid(blockState)) {
@@ -574,7 +581,7 @@
 +                        LevelChunk.this.removeBlockEntity(this.getPos());
 +                        // Paper end - Prevent block entity and entity crashes
 +                    } finally {
-+                        net.neoforged.neoforge.server.timings.TimeTracker.BLOCK_ENTITY_UPDATE.trackEnd(blockEntity);
++                        net.neoforged.neoforge.server.timings.TimeTracker.BLOCK_ENTITY_UPDATE.trackEnd(this.blockEntity);
                      }
                  }
              }

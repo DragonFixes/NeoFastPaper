@@ -31,10 +31,12 @@
      public final EnderDragonPart head;
      private final EnderDragonPart neck;
      private final EnderDragonPart body;
-@@ -87,6 +_,11 @@
+@@ -87,6 +_,13 @@
      private final Node[] nodes = new Node[24];
      private final int[] nodeAdjacency = new int[24];
      private final BinaryHeap openSet = new BinaryHeap();
++    /// Neo: indefinitely holds the last attacking player for LivingExperienceDropEvent
++    private net.minecraft.world.entity.@Nullable EntityReference<Player> unlimitedLastHurtByPlayer = null;
 +    // Paper start
 +    private final net.minecraft.world.level.Explosion explosionSource; // Paper - reusable source for CraftTNTPrimed.getSource()
 +    private @Nullable BlockPos podium;
@@ -141,12 +143,8 @@
      @Override
      public boolean isFlapping() {
          float flap = Mth.cos(this.flapTime * (float) (Math.PI * 2));
-@@ -150,8 +_,50 @@
-         entityData.define(DATA_PHASE, EnderDragonPhase.HOVERING.getId());
-     }
+@@ -152,6 +_,48 @@
  
-+    private net.minecraft.world.entity.@Nullable EntityReference<Player> unlimitedLastHurtByPlayer = null;
-+
      @Override
      public void aiStep() {
 +        // Purpur start - Ridables
@@ -180,11 +178,13 @@
 +        }
 +        // Purpur end - Ridables
 +
-+        // lastHurtByPlayer is cleared after 100 ticks, capture it indefinitely in unlimitedLastHurtByPlayer for LivingExperienceDropEvent
-+        if (this.lastHurtByPlayer != null) this.unlimitedLastHurtByPlayer = lastHurtByPlayer;
++        // Neo: lastHurtByPlayer is cleared after 100 ticks, capture it indefinitely in unlimitedLastHurtByPlayer for LivingExperienceDropEvent
++        if (this.lastHurtByPlayer != null) {
++            this.unlimitedLastHurtByPlayer = lastHurtByPlayer;
++        }
 +        if (this.unlimitedLastHurtByPlayer != null) {
-+            Player p = this.unlimitedLastHurtByPlayer.getEntity(this.level(), Player.class);
-+            if (p == null || p.isRemoved()) {
++            Player player = this.unlimitedLastHurtByPlayer.getEntity(this.level(), Player.class);
++            if (player == null || player.isRemoved()) {
 +                this.unlimitedLastHurtByPlayer = null;
 +            }
 +        }
@@ -487,7 +487,7 @@
      }
  
      @Override
-@@ -852,19 +_,34 @@
+@@ -852,13 +_,18 @@
          return this.dragonFight;
      }
  
@@ -508,19 +508,21 @@
          return false;
      }
  
+@@ -890,5 +_,17 @@
      @Override
-     public boolean canUsePortal(boolean ignorePassenger) {
-         return false;
+     public MoveSimulationType getMoveSimulationType() {
+         return this.isDeadOrDying() ? MoveSimulationType.SERVER_AND_CLIENT : super.getMoveSimulationType();
 +    }
 +
++    /// Neo: {@return that this is a multipart entity}
 +    @Override
 +    public boolean isMultipartEntity() {
 +        return true;
 +    }
 +
++    /// Neo: {@return the part entities}
 +    @Override
 +    public net.neoforged.neoforge.entity.PartEntity<?>[] getParts() {
 +        return this.subEntities;
      }
- 
-     @Override
+ }

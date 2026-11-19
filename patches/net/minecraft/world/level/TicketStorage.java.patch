@@ -18,7 +18,7 @@
  import java.util.function.BiConsumer;
  import java.util.function.Predicate;
  import net.minecraft.SharedConstants;
-@@ -30,26 +_,61 @@
+@@ -30,26 +_,67 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
@@ -62,7 +62,13 @@
 +    // Paper - rewrite chunk system
      private TicketStorage.@Nullable ChunkUpdated loadingChunkUpdatedListener;
      private TicketStorage.@Nullable ChunkUpdated simulationChunkUpdatedListener;
- 
++    /// Neo: holds the chunks force-loaded by blocks
++    private final net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<net.minecraft.core.BlockPos> blockForcedChunks = new net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<>(this, net.neoforged.neoforge.common.NeoForgeMod.BLOCK_TICKET, net.neoforged.neoforge.common.NeoForgeMod.BLOCK_WITH_NATURAL_SPAWNING_TICKET);
++    /// Neo: holds the chunks force-loaded by entities
++    private final net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<java.util.UUID> entityForcedChunks = new net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<>(this, net.neoforged.neoforge.common.NeoForgeMod.ENTITY_TICKET, net.neoforged.neoforge.common.NeoForgeMod.ENTITY_WITH_NATURAL_SPAWNING_TICKET);
++    /// Neo: holds the chunks with forced natural spawning
++    private LongSet chunksWithForceNaturalSpawning = new LongOpenHashSet();
++
 +    // Paper start - rewrite chunk system
 +    private ChunkMap chunkMap;
 +
@@ -76,7 +82,7 @@
 +        this.chunkMap = chunkMap;
 +    }
 +    // Paper end - rewrite chunk system
-+
+ 
      private TicketStorage(Long2ObjectOpenHashMap<List<Ticket>> tickets, Long2ObjectOpenHashMap<List<Ticket>> deactivatedTickets) {
 -        this.tickets = tickets;
 +        // Paper - rewrite chunk system
@@ -428,7 +434,7 @@
      }
  
      @FunctionalInterface
-@@ -411,5 +_,49 @@
+@@ -411,5 +_,48 @@
  
      public interface TicketPredicate {
          boolean test(Ticket ticket, long chunkPos);
@@ -450,23 +456,22 @@
 +    }
 +    // Paper end
 +
-+    // Neo: Keep track of forced loaded chunks caused by entities or blocks.
-+    private final net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<net.minecraft.core.BlockPos> blockForcedChunks = new net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<>(this, net.neoforged.neoforge.common.NeoForgeMod.BLOCK_TICKET, net.neoforged.neoforge.common.NeoForgeMod.BLOCK_WITH_NATURAL_SPAWNING_TICKET);
-+    private final net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<java.util.UUID> entityForcedChunks = new net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<>(this, net.neoforged.neoforge.common.NeoForgeMod.ENTITY_TICKET, net.neoforged.neoforge.common.NeoForgeMod.ENTITY_WITH_NATURAL_SPAWNING_TICKET);
-+    private LongSet chunksWithForceNaturalSpawning = new LongOpenHashSet();
-+
++    /// Neo: {@return the tracker for chunks force-loaded by blocks}
 +    public net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<net.minecraft.core.BlockPos> getBlockForcedChunks() {
 +        return this.blockForcedChunks;
 +    }
 +
++    /// Neo: {@return the tracker for chunks force-loaded by entities}
 +    public net.neoforged.neoforge.common.world.chunk.ForcedChunkManager.TicketTracker<java.util.UUID> getEntityForcedChunks() {
 +        return this.entityForcedChunks;
 +    }
 +
++    /// Neo: update forced natural spawning
 +    private void updateForcedNaturalSpawning() {
 +        this.chunksWithForceNaturalSpawning = this.getAllChunksWithTicketThat(ticket -> ticket.getType().forceNaturalSpawning());
 +    }
 +
++    /// Neo: {@return whether the given chunk has forced natural spawning}
 +    public boolean shouldForceNaturalSpawning(ChunkPos chunkPos) {
 +        final ConcurrentChainedLong2LongHashTable counters = ((ChunkSystemServerLevel)this.moonrise$getChunkMap().level).moonrise$getChunkTaskScheduler()
 +                .chunkHolderManager.getTicketCounters(ChunkSystemTicketType.COUNTER_TYPER_NATURAL_SPAWNING_FORCED);

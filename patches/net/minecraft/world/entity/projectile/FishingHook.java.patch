@@ -269,7 +269,7 @@
                      if (itemStack.is(ItemTags.FISHES)) {
                          owner.awardStat(Stats.FISH_CAUGHT, 1);
                      }
-@@ -484,10 +_,28 @@
+@@ -484,10 +_,30 @@
              }
  
              if (this.onGround()) {
@@ -295,7 +295,9 @@
  
 -            this.discard();
 +            this.discard(EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
-+            if (event != null) return event.getRodDamage();
++            if (event != null) {
++                return event.getRodDamage();
++            }
              return dmg;
          } else {
              return 0;

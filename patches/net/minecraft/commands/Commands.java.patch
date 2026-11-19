@@ -234,7 +234,7 @@
              }
  
              return null;
-@@ -415,17 +_,110 @@
+@@ -415,17 +_,111 @@
      }
  
      public void sendCommands(ServerPlayer player) {
@@ -298,7 +298,8 @@
          player.connection.send(new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR));
      }
  
-+    // Neo: Replaced by our own command merging logic
++    /// @deprecated Neo: Replaced by our own command merging logic
++    @Deprecated
      private static <S> void fillUsableCommands(CommandNode<S> source, CommandNode<S> target, S commandFilter, Map<CommandNode<S>, CommandNode<S>> converted) {
          for (CommandNode<S> child : source.getChildren()) {
 +            // Paper start - Brigadier API

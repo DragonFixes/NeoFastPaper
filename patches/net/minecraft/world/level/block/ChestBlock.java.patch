@@ -93,13 +93,14 @@
          List<Cat> cats = level.getEntitiesOfClass(Cat.class, new AABB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, pos.getY() + 2, pos.getZ() + 1));
          if (!cats.isEmpty()) {
              for (Cat cat : cats) {
-@@ -350,7 +_,8 @@
+@@ -350,7 +_,9 @@
  
      @Override
      protected BlockState mirror(BlockState state, Mirror mirror) {
 -        return state.rotate(mirror.getRotation(state.getValue(FACING)));
++        // Neo: Fix MC-134110 Structure mirroring breaking apart double chests
 +        BlockState rotated = state.rotate(mirror.getRotation(state.getValue(FACING)));
-+        return mirror == Mirror.NONE ? rotated : rotated.setValue(TYPE, rotated.getValue(TYPE).getOpposite());  // Forge: Fixed MC-134110 Structure mirroring breaking apart double chests
++        return mirror == Mirror.NONE ? rotated : rotated.setValue(TYPE, rotated.getValue(TYPE).getOpposite());
      }
  
      @Override

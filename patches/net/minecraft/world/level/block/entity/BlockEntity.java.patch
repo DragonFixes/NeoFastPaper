@@ -77,12 +77,12 @@
 +                .ifPresent(this.persistentDataContainer::putAll);
 +        // Paper end - read persistent data container
 +        input.read("NeoForgeData", CompoundTag.CODEC).ifPresent(neoData -> this.customPersistentData = neoData);
-+        input.child(ATTACHMENTS_NBT_KEY).ifPresent(attachments -> this.deserializeAttachments(attachments));
++        input.child(ATTACHMENTS_NBT_KEY).ifPresent(this::deserializeAttachments);
 +        this.persistentLore = input.read("Purpur.persistentLore", net.minecraft.world.item.component.ItemLore.CODEC).orElse(null); // Purpur - Persistent BlockEntity Lore and DisplayName
      }
  
      public final void loadWithComponents(ValueInput input) {
-@@ -107,6 +_,21 @@
+@@ -107,6 +_,24 @@
      }
  
      protected void saveAdditional(ValueOutput output) {
@@ -91,11 +91,14 @@
 +            output.store("PublicBukkitValues", CompoundTag.CODEC, this.persistentDataContainer.toTagCompound());
 +        }
 +        // CraftBukkit end
-+        if (this.customPersistentData != null) output.store("NeoForgeData", CompoundTag.CODEC, this.customPersistentData.copy());
-+        HolderLookup.Provider registries = this.level != null ? this.level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
-+        var attachments = output.child(ATTACHMENTS_NBT_KEY);
-+        serializeAttachments(attachments);
-+        if (attachments.isEmpty()) output.discard(ATTACHMENTS_NBT_KEY);
++        if (this.customPersistentData != null) {
++            output.store("NeoForgeData", CompoundTag.CODEC, this.customPersistentData.copy());
++        }
++        ValueOutput attachments = output.child(ATTACHMENTS_NBT_KEY);
++        this.serializeAttachments(attachments);
++        if (attachments.isEmpty()) {
++            output.discard(ATTACHMENTS_NBT_KEY);
++        }
 +        // Purpur start - Persistent BlockEntity Lore and DisplayName
 +        if (this.persistentLore != null) {
 +            output.store("Purpur.persistentLore", net.minecraft.world.item.component.ItemLore.CODEC, this.persistentLore);
@@ -114,70 +117,22 @@
              setChanged(this.level, this.worldPosition, this.blockState);
          }
      }
-@@ -226,10 +_,14 @@
+@@ -226,10 +_,15 @@
  
      public void setRemoved() {
          this.remove = true;
++        // Neo: invalidate capabilities and trigger model data update on block entity removal
 +        this.invalidateCapabilities();
-+        requestModelDataUpdate();
++        this.requestModelDataUpdate();
      }
  
      public void clearRemoved() {
          this.remove = false;
 +        // Neo: invalidate capabilities on block entity placement
-+        invalidateCapabilities();
++        this.invalidateCapabilities();
      }
  
      public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-@@ -262,6 +_,48 @@
-     }
- 
-     @Override
-+    public CompoundTag getPersistentData() {
-+        if (this.customPersistentData == null)
-+            this.customPersistentData = new CompoundTag();
-+        return this.customPersistentData;
-+    }
-+
-+    @Override
-+    @Nullable
-+    public final <T> T setData(net.neoforged.neoforge.attachment.AttachmentType<T> type, T data) {
-+        setChanged();
-+        return super.setData(type, data);
-+    }
-+
-+    @Override
-+    @Nullable
-+    public final <T> T removeData(net.neoforged.neoforge.attachment.AttachmentType<T> type) {
-+        setChanged();
-+        return super.removeData(type);
-+    }
-+
-+    @Override
-+    public final void syncData(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
-+        if (!(level instanceof ServerLevel serverLevel)) {
-+            return;
-+        }
-+        if (attachmentTypesToSync == null) {
-+            attachmentTypesToSync = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
-+        }
-+        attachmentTypesToSync.add(type);
-+        // Schedule the BE for syncing
-+        serverLevel.getChunkSource().blockChanged(worldPosition);
-+    }
-+
-+    @Nullable
-+    @org.jetbrains.annotations.ApiStatus.Internal
-+    public final Set<net.neoforged.neoforge.attachment.AttachmentType<?>> getAndClearAttachmentTypesToSync() {
-+        var ret = attachmentTypesToSync;
-+        attachmentTypesToSync = null;
-+        return ret;
-+    }
-+
-+    @Override
-     public Holder<BlockEntityType<?>> typeHolder() {
-         return this.type.builtInRegistryHolder();
-     }
 @@ -301,6 +_,35 @@
          this.components = newPatch.split().added();
      }
@@ -214,7 +169,57 @@
      protected void collectImplicitComponents(DataComponentMap.Builder components) {
      }
  
-@@ -341,4 +_,37 @@
+@@ -335,10 +_,87 @@
+     public void registerDebugValues(ServerLevel level, DebugValueSource.Registration registration) {
+     }
+ 
++    /// Neo: {@return the persistent data NBT tag}
++    @Override
++    public CompoundTag getPersistentData() {
++        if (this.customPersistentData == null) {
++            this.customPersistentData = new CompoundTag();
++        }
++        return this.customPersistentData;
++    }
++
++    @Override
++    @Nullable
++    public final <T> T setData(net.neoforged.neoforge.attachment.AttachmentType<T> type, T data) {
++        this.setChanged();
++        return super.setData(type, data);
++    }
++
++    @Override
++    @Nullable
++    public final <T> T removeData(net.neoforged.neoforge.attachment.AttachmentType<T> type) {
++        this.setChanged();
++        return super.removeData(type);
++    }
++
++    @Override
++    public final void syncData(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
++        if (!(this.level instanceof ServerLevel serverLevel)) {
++            return;
++        }
++        if (this.attachmentTypesToSync == null) {
++            this.attachmentTypesToSync = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
++        }
++        this.attachmentTypesToSync.add(type);
++        // Schedule the BE for syncing
++        serverLevel.getChunkSource().blockChanged(this.worldPosition);
++    }
++
++    @Nullable
++    @org.jetbrains.annotations.ApiStatus.Internal
++    public final Set<net.neoforged.neoforge.attachment.AttachmentType<?>> getAndClearAttachmentTypesToSync() {
++        var ret = this.attachmentTypesToSync;
++        this.attachmentTypesToSync = null;
++        return ret;
++    }
++
+     private record BlockEntityPathElement(BlockEntity blockEntity) implements ProblemReporter.PathElement {
+         @Override
+         public String get() {
              return this.blockEntity.getNameForReporting() + "@" + this.blockEntity.getBlockPos();
          }
      }

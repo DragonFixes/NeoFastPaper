@@ -40,9 +40,11 @@
      public static String getPredefinedName(int index) {
          return "entity.minecraft.tropical_fish.predefined." + index;
      }
-@@ -259,7 +_,7 @@
+@@ -258,8 +_,9 @@
+         return groupData;
      }
  
++    // Neo: widen generic to support subclasses
      public static boolean checkTropicalFishSpawnRules(
 -        EntityType<TropicalFish> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random
 +        EntityType<? extends TropicalFish> type, LevelAccessor level, EntitySpawnReason spawnReason, BlockPos pos, RandomSource random

@@ -77,15 +77,14 @@
          this.access = access;
          this.addSlot(new Slot(this.enchantSlots, 0, 15, 47) {
              @Override
-@@ -61,7 +_,7 @@
+@@ -61,6 +_,7 @@
          this.addSlot(new Slot(this.enchantSlots, 1, 35, 47) {
              @Override
              public boolean mayPlace(ItemStack itemStack) {
--                return itemStack.is(Items.LAPIS_LAZULI);
-+                return itemStack.is(Items.LAPIS_LAZULI); // Neo: TODO - replace with the tag once we have client tags
++                // Neo: TODO - replace with the tag once we have client tags
+                 return itemStack.is(Items.LAPIS_LAZULI);
              }
  
-             @Override
 @@ -69,6 +_,16 @@
                  return EnchantmentMenu.EMPTY_SLOT_LAPIS_LAZULI;
              }
@@ -103,7 +102,7 @@
          this.addStandardInventorySlots(inventory, 8, 84);
          this.addDataSlot(DataSlot.shared(this.costs, 0));
          this.addDataSlot(DataSlot.shared(this.costs, 1));
-@@ -80,32 +_,36 @@
+@@ -80,32 +_,37 @@
          this.addDataSlot(DataSlot.shared(this.levelClue, 0));
          this.addDataSlot(DataSlot.shared(this.levelClue, 1));
          this.addDataSlot(DataSlot.shared(this.levelClue, 2));
@@ -126,6 +125,7 @@
                      for (BlockPos offset : EnchantingTableBlock.BOOKSHELF_OFFSETS) {
                          if (EnchantingTableBlock.isValidBookShelf(level, pos, offset)) {
 -                            bookcases++;
++                            // Neo: add support for modded bookshelfs with custom power bonus
 +                            bookcases += level.getBlockState(pos.offset(offset)).getEnchantPowerBonus(level, pos.offset(offset));
                          }
                      }

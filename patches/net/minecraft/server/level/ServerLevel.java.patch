@@ -94,13 +94,14 @@
      private final GameEventDispatcher gameEventDispatcher;
      public boolean noSave;
      private final SleepStatus sleepStatus;
-@@ -217,45 +_,525 @@
+@@ -217,45 +_,523 @@
      private boolean handlingTick;
      private final List<CustomSpawner> customSpawners;
      private @Nullable EnderDragonFight dragonFight;
 -    private final Int2ObjectMap<EnderDragonPart> dragonParts = new Int2ObjectOpenHashMap<>();
++    // Neo: widen generic to support non-dragon part entities
++    private final Int2ObjectMap<net.neoforged.neoforge.entity.PartEntity<?>> dragonParts = new Int2ObjectOpenHashMap<>();
      private final BiomeResolver uncachedBiomeResolver;
-+    final Int2ObjectMap<net.neoforged.neoforge.entity.PartEntity<?>> dragonParts = new Int2ObjectOpenHashMap<>();
      private final StructureManager structureManager;
      private final StructureCheck structureCheck;
      private final boolean tickTime;
@@ -119,12 +120,9 @@
 -        boolean tickTime
 -    ) {
 -        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates());
-+    // NeoForge: If present, this level uses its own seed instead of the server's global seed
++    /// Neo: If present, this level uses its own seed instead of the server's global seed
 +    private final java.util.OptionalLong seedOverride;
-+    /// {@return the override for the seed, specified in the [LevelStem] this level was constructed from}, if any
-+    public java.util.OptionalLong getSeedOverride() {
-+        return this.seedOverride;
-+    }
++    private final net.neoforged.neoforge.capabilities.CapabilityListenerHolder capListenerHolder = new net.neoforged.neoforge.capabilities.CapabilityListenerHolder();
 +
 +    // CraftBukkit start
 +    private final ResourceKey<LevelStem> typeKey;
@@ -560,7 +558,7 @@
 +            io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
 +            // Paper end - add parameters
 +    ) {
-+        // NeoForge: set seed override asap because things like the chunk cache constructor check level.getSeed()
++        // Neo: set seed override asap because things like the chunk cache constructor check level.getSeed()
 +        this.seedOverride = levelStem.seedOverride();
 +        biomeZoomSeed = net.minecraft.util.ExtraCodecs.fromOptionalLong.apply(levelStem.seedOverride()).map(net.minecraft.world.level.biome.BiomeManager::obfuscateSeed).orElse(biomeZoomSeed);
 +        // CraftBukkit start
@@ -670,14 +668,15 @@
          }
  
          this.raids = this.getDataStorage().computeIfAbsent(Raids.TYPE);
-@@ -279,10 +_,10 @@
+@@ -279,10 +_,11 @@
              levelData.setGameType(server.getDefaultGameType());
          }
  
 -        WorldGenSettings worldGenSettings = server.getWorldGenSettings();
          WorldOptions options = worldGenSettings.options();
 -        long seed = options.seed();
-+        long seed = seedOverride.orElse(options.seed()); // NeoForge: use the seed override here too
++        // Neo: use the seed override here too
++        long seed = this.seedOverride.orElse(options.seed());
          this.structureCheck = new StructureCheck(
 +            getTypeKey(), // Paper - pass level stem
              this.chunkSource.chunkScanner(),
@@ -812,11 +811,12 @@
                                      Entity vehicle = entity.getVehicle();
                                      if (vehicle != null) {
                                          if (!vehicle.isRemoved() && vehicle.hasPassenger(entity)) {
-@@ -448,20 +_,25 @@
+@@ -448,20 +_,26 @@
                                      }
  
                                      profiler.push("tick");
 -                                    this.guardEntityTick(this::tickNonPassenger, entity);
++                                    // Neo: only tick non-removed, non-part entity
 +                                    if (!entity.isRemoved() && !(entity instanceof net.neoforged.neoforge.entity.PartEntity)) {
 +                                        this.guardEntityTick(this::tickNonPassenger, entity);
 +                                    }
@@ -1017,11 +1017,12 @@
                  }
              }
          }
-@@ -588,8 +_,11 @@
+@@ -588,8 +_,12 @@
          BlockPos topPos = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
          BlockPos belowPos = topPos.below();
          Biome biome = this.getBiome(topPos).value();
-+        if (this.isAreaLoaded(belowPos, 1)) // Forge: check area to avoid loading neighbors in unloaded chunks
++        // Neo: check area to avoid loading neighbors in unloaded chunks
++        if (this.isAreaLoaded(belowPos, 1))
          if (biome.shouldFreeze(this, belowPos)) {
 +            this.callEvent(true);
              this.setBlockAndUpdate(belowPos, Blocks.ICE.defaultBlockState());
@@ -1437,11 +1438,13 @@
          }
      }
  
-@@ -986,6 +_,7 @@
+@@ -986,6 +_,9 @@
      }
  
      private void addPlayer(ServerPlayer player) {
-+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(player, this)).isCanceled()) return;
++        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.EntityJoinLevelEvent(player, this)).isCanceled()) {
++            return;
++        }
          Entity existing = this.getEntity(player.getUUID());
          if (existing != null) {
              LOGGER.warn("Force-added player with duplicate UUID {}", player.getUUID());
@@ -1590,12 +1593,14 @@
                      player.connection.send(new ClientboundBlockDestructionPacket(id, blockPos, progress));
                  }
              }
-@@ -1042,6 +_,12 @@
+@@ -1042,6 +_,14 @@
      public void playSeededSound(
          @Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
      ) {
-+        net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtPosition(this, x, y, z, sound, source, volume, pitch);
-+        if (event.isCanceled() || event.getSound() == null) return;
++        var event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtPosition(this, x, y, z, sound, source, volume, pitch);
++        if (event.isCanceled() || event.getSound() == null) {
++            return;
++        }
 +        sound = event.getSound();
 +        source = event.getSource();
 +        volume = event.getNewVolume();
@@ -1603,12 +1608,14 @@
          this.server
              .getPlayerList()
              .broadcast(
-@@ -1059,6 +_,12 @@
+@@ -1059,6 +_,14 @@
      public void playSeededSound(
          @Nullable Entity except, Entity sourceEntity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed
      ) {
-+        net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtEntity(sourceEntity, sound, source, volume, pitch);
-+        if (event.isCanceled() || event.getSound() == null) return;
++        var event = net.neoforged.neoforge.event.EventHooks.onPlaySoundAtEntity(sourceEntity, sound, source, volume, pitch);
++        if (event.isCanceled() || event.getSound() == null) {
++            return;
++        }
 +        sound = event.getSound();
 +        source = event.getSource();
 +        volume = event.getNewVolume();
@@ -1634,7 +1641,7 @@
          this.server
              .getPlayerList()
              .broadcast(
-@@ -1117,6 +_,12 @@
+@@ -1117,6 +_,14 @@
  
      @Override
      public void gameEvent(Holder<GameEvent> gameEvent, Vec3 position, GameEvent.Context context) {
@@ -1643,7 +1650,9 @@
 +            return;
 +        }
 +        // Paper end - Prevent GameEvents being fired from unloaded chunks
-+        if (!net.neoforged.neoforge.common.CommonHooks.onVanillaGameEvent(this, gameEvent, position, context)) return;
++        if (!net.neoforged.neoforge.common.CommonHooks.onVanillaGameEvent(this, gameEvent, position, context)) {
++            return;
++        }
          this.gameEventDispatcher.post(gameEvent, position, context);
      }
  
@@ -1680,7 +1689,7 @@
  
              try {
                  this.isUpdatingNavigations = true;
-@@ -1151,20 +_,33 @@
+@@ -1151,20 +_,36 @@
                  this.isUpdatingNavigations = false;
              }
          }
@@ -1695,12 +1704,14 @@
 +        }
 +        // CraftBukkit end
 +        if (captureBlockStates) { return; } // Paper - Cancel all physics during placement
-+        net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, pos, this.getBlockState(pos), java.util.EnumSet.allOf(Direction.class), false).isCanceled();
          this.updateNeighborsAt(pos, sourceBlock, ExperimentalRedstoneUtils.initialOrientation(this, null, null));
      }
  
      @Override
      public void updateNeighborsAt(BlockPos pos, Block sourceBlock, @Nullable Orientation orientation) {
++        if (net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, pos, this.getBlockState(pos), java.util.EnumSet.allOf(Direction.class), false).isCanceled()) {
++            return;
++        }
 +        if (captureBlockStates) { return; } // Paper - Cancel all physics during placement
          this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, null, orientation);
      }
@@ -1709,8 +1720,9 @@
      public void updateNeighborsAtExceptFromFacing(BlockPos pos, Block blockObject, Direction skipDirection, @Nullable Orientation orientation) {
 +        java.util.EnumSet<Direction> directions = java.util.EnumSet.allOf(Direction.class);
 +        directions.remove(skipDirection);
-+        if (net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, pos, this.getBlockState(pos), directions, false).isCanceled())
++        if (net.neoforged.neoforge.event.EventHooks.onNeighborNotify(this, pos, this.getBlockState(pos), directions, false).isCanceled()) {
 +            return;
++        }
          this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, blockObject, skipDirection, orientation);
      }
  
@@ -2048,9 +2060,11 @@
              if (this.sendParticles(player, overrideLimiter, x, y, z, packet)) {
                  result++;
              }
-@@ -1505,7 +_,7 @@
+@@ -1504,8 +_,9 @@
+         return entity != null ? entity : this.dragonParts.get(id);
      }
  
++    // Neo: widen generic to support non-dragon part entities
      @Override
 -    public Collection<EnderDragonPart> dragonParts() {
 +    public Collection<net.neoforged.neoforge.entity.PartEntity<?>> dragonParts() {
@@ -2402,14 +2416,15 @@
                      String message = "onTrackingStart called during navigation iteration";
                      Util.logAndPauseIfInIde(
                          "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
-@@ -2011,16 +_,57 @@
+@@ -2011,16 +_,58 @@
                  ServerLevel.this.navigatingMobs.add(mob);
              }
  
 -            if (entity instanceof EnderDragon dragon) {
 -                for (EnderDragonPart subEntity : dragon.getSubEntities()) {
++            // Neo: support non-dragon multipart entities
 +            if (entity.isMultipartEntity()) {
-+                for(net.neoforged.neoforge.entity.PartEntity<?> subEntity : entity.getParts()) {
++                for (net.neoforged.neoforge.entity.PartEntity<?> subEntity : entity.getParts()) {
                      ServerLevel.this.dragonParts.put(subEntity.getId(), subEntity);
                  }
              }
@@ -2462,7 +2477,7 @@
              ServerLevel.this.getChunkSource().removeEntity(entity);
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.remove(player);
-@@ -2029,28 +_,97 @@
+@@ -2029,7 +_,7 @@
              }
  
              if (entity instanceof Mob mob) {
@@ -2470,18 +2485,16 @@
 +                if (false && ServerLevel.this.isUpdatingNavigations) { // Paper - Remove unnecessary onTrackingStart during navigation warning
                      String message = "onTrackingStart called during navigation iteration";
                      Util.logAndPauseIfInIde(
--                        "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
-+                              "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
-                     );
-                 }
- 
+                         "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
+@@ -2039,18 +_,88 @@
                  ServerLevel.this.navigatingMobs.remove(mob);
              }
  
 -            if (entity instanceof EnderDragon dragon) {
 -                for (EnderDragonPart subEntity : dragon.getSubEntities()) {
++            // Neo: support non-dragon multipart entities
 +            if (entity.isMultipartEntity()) {
-+                for(net.neoforged.neoforge.entity.PartEntity<?> subEntity : entity.getParts()) {
++                for (net.neoforged.neoforge.entity.PartEntity<?> subEntity : entity.getParts()) {
                      ServerLevel.this.dragonParts.remove(subEntity.getId());
                  }
              }
@@ -2535,32 +2548,32 @@
 +        net.neoforged.neoforge.attachment.AttachmentSync.syncLevelUpdate(this, type);
 +    }
 +
-+    private final net.neoforged.neoforge.capabilities.CapabilityListenerHolder capListenerHolder = new net.neoforged.neoforge.capabilities.CapabilityListenerHolder();
-+
 +    @Override
 +    public void invalidateCapabilities(BlockPos pos) {
-+        capListenerHolder.invalidatePos(pos);
++        this.capListenerHolder.invalidatePos(pos);
 +    }
 +
 +    @Override
 +    public void invalidateCapabilities(ChunkPos pos) {
-+        capListenerHolder.invalidateChunk(pos);
++        this.capListenerHolder.invalidateChunk(pos);
 +    }
 +
-+    /**
-+     * Register a listener for capability invalidation.
-+     * @see net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener
-+     */
++    /// Register a listener for capability invalidation.
++    ///
++    /// @see net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener
 +    public void registerCapabilityListener(BlockPos pos, net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener listener) {
-+        capListenerHolder.addListener(pos, listener);
++        this.capListenerHolder.addListener(pos, listener);
 +    }
 +
-+    /**
-+     * Internal method, used to clean capability listeners that are not referenced.
-+     * Do not call.
-+     */
++    /// Internal method, used to clean capability listeners that are not referenced.
++    /// Do not call.
 +    @org.jetbrains.annotations.ApiStatus.Internal
 +    public void cleanCapabilityListenerReferences() {
-+        capListenerHolder.clean();
++        this.capListenerHolder.clean();
++    }
++
++    /// Neo: {@return the override for the seed, specified in the [LevelStem] this level was constructed from}, if any
++    public java.util.OptionalLong getSeedOverride() {
++        return this.seedOverride;
      }
  }

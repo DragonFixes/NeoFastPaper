@@ -70,7 +70,7 @@
          if (player instanceof ServerPlayer serverPlayer) {
              this.loveCause = EntityReference.of(serverPlayer);
          }
-@@ -207,29 +_,81 @@
+@@ -207,29 +_,82 @@
          }
      }
  
@@ -95,6 +95,7 @@
 +            partner.resetLove();
 +            return;
 +        }
++        offspring = event.getChild();
          if (offspring != null) {
 +            //offspring.setBaby(true); // Purpur - Add adjustable breeding cooldown to config - moved down
 +            //offspring.snapTo(this.getX(), this.getY(), this.getZ(), 0.0F, 0.0F); // Purpur - Add adjustable breeding cooldown to config - moved down

@@ -53,18 +53,19 @@
              this.setItemSlot(EquipmentSlot.HEAD, new ItemStack(random.nextFloat() < 0.1F ? Blocks.JACK_O_LANTERN : Blocks.CARVED_PUMPKIN));
              this.setDropChance(EquipmentSlot.HEAD, 0.0F);
          }
-@@ -133,8 +_,8 @@
+@@ -133,8 +_,9 @@
          if (this.level() != null && !this.level().isClientSide()) {
              this.goalSelector.removeGoal(this.meleeGoal);
              this.goalSelector.removeGoal(this.bowGoal);
 -            ItemStack usedWeapon = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, Items.BOW));
 -            if (usedWeapon.is(Items.BOW)) {
++            // Neo: add support for modded bows
 +            ItemStack itemstack = this.getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, item -> item instanceof net.minecraft.world.item.BowItem));
 +            if (itemstack.getItem() instanceof net.minecraft.world.item.BowItem) {
                  int minAttackInterval = this.getHardAttackInterval();
                  if (this.level().getDifficulty() != Difficulty.HARD) {
                      minAttackInterval = this.getAttackInterval();
-@@ -158,17 +_,41 @@
+@@ -158,17 +_,43 @@
  
      @Override
      public void performRangedAttack(LivingEntity target, float power) {
@@ -73,8 +74,10 @@
 +        ItemStack bowItem = this.getItemInHand(hand); // Paper - call EntityShootBowEvent
          ItemStack projectile = this.getProjectile(bowItem);
          AbstractArrow arrow = this.getArrow(projectile, power, bowItem);
-+        if (bowItem.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem weaponItem)
++        // Neo: allow modded weapons to provide custom projectile entities
++        if (bowItem.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem weaponItem) {
 +            arrow = weaponItem.customArrow(arrow, projectile, bowItem);
++        }
          double xd = target.getX() - this.getX();
          double yd = target.getY(0.3333333333333333) - arrow.getY();
          double zd = target.getZ() - this.getZ();
@@ -110,11 +113,12 @@
          }
  
          this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
-@@ -180,7 +_,7 @@
+@@ -180,7 +_,8 @@
  
      @Override
      public boolean canUseNonMeleeWeapon(ItemStack item) {
 -        return item.getItem() == Items.BOW;
++        // Neo: add support for modded bows
 +        return item.is(net.neoforged.neoforge.common.Tags.Items.SKELETON_USABLE_BOWS);
      }
  

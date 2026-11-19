@@ -400,7 +400,7 @@
                  double oyDist = yDist;
                  xDist = targetX - vehicle.getX();
                  yDist = targetY - vehicle.getY();
-@@ -500,25 +_,90 @@
+@@ -500,25 +_,92 @@
                  zDist = targetZ - vehicle.getZ();
                  movedDist = xDist * xDist + yDist * yDist + zDist * zDist;
                  boolean fail = false;
@@ -423,7 +423,8 @@
 +                if (teleportBack) {
 +                    // Paper end - optimise out extra getCubes
                      vehicle.absSnapTo(oldX, oldY, oldZ, targetYRot, targetXRot);
-+                    resyncPlayerWithVehicle(vehicle); // Neo - Resync player position on vehicle moving
++                    // Neo: resync player position on vehicle moving
++                    this.resyncPlayerWithVehicle(vehicle);
                      this.send(ClientboundMoveVehiclePacket.fromEntity(vehicle));
                      vehicle.removeLatestMovementRecording();
                      return;
@@ -489,14 +490,16 @@
                  vehicle.setOnGroundWithMovement(packet.onGround(), clientDeltaMovement);
                  vehicle.doCheckFallDamage(clientDeltaMovement.x, clientDeltaMovement.y, clientDeltaMovement.z, packet.onGround());
                  this.player.checkMovementStatistics(clientDeltaMovement.x, clientDeltaMovement.y, clientDeltaMovement.z);
-+                this.player.checkRidingStatistics(clientDeltaMovement.x, clientDeltaMovement.y, clientDeltaMovement.z); // Neo: check riding stats too as vanilla checks them in rideTick based on the assumption that Entity#rideTick will move the entity, which we break
++                // Neo: check riding stats too as vanilla checks them in rideTick based on the assumption that Entity#rideTick will move the entity, which we break
++                this.player.checkRidingStatistics(clientDeltaMovement.x, clientDeltaMovement.y, clientDeltaMovement.z);
                  this.clientVehicleIsFloating = oyDist >= -0.03125
                      && !vehicleRestsOnSomething
                      && !this.server.allowFlight()
-@@ -540,17 +_,59 @@
+@@ -540,17 +_,60 @@
          }
      }
  
++    /// Neo: resync the player with the given vehicle
 +    private void resyncPlayerWithVehicle(Entity vehicle) {
 +        Vec3 oldPos = this.player.position();
 +        float yRot = this.player.getYRot();
@@ -699,12 +702,13 @@
              this.player.sendSystemMessage(Component.translatable("advMode.notAllowed"));
          } else {
              BaseCommandBlock commandBlock = packet.getCommandBlock(this.player.level());
-@@ -716,13 +_,13 @@
+@@ -716,13 +_,14 @@
              if (level.isLoaded(pos)) {
                  BlockState blockState = level.getBlockState(pos);
                  boolean includeData = this.player.hasInfiniteMaterials() && packet.includeData();
 -                ItemStack itemStack = blockState.getCloneItemStack(level, pos, includeData);
-+                ItemStack itemStack = blockState.getCloneItemStack(pos, level, includeData, player);
++                // Neo: add player context
++                ItemStack itemStack = blockState.getCloneItemStack(pos, level, includeData, this.player);
                  if (!itemStack.isEmpty()) {
 -                    if (includeData) {
 +                    if (includeData && this.player.getBukkitEntity().hasPermission("minecraft.nbt.copy")) { // Spigot
@@ -1196,7 +1200,7 @@
                          && !this.player.isSpectator()
                          && !this.server.allowFlight()
 -                        && !this.player.getAbilities().mayfly
-+                        && !this.player.mayFly()
++                        && !this.player.mayFly() // Neo: check creative flight attribute
                          && !this.player.hasEffect(MobEffects.LEVITATION)
                          && !isFallFlying
                          && !isAutoSpinAttack
@@ -1399,12 +1403,14 @@
          if (this.hasClientLoaded()) {
              BlockPos pos = packet.getPos();
              this.player.resetLastActionTime();
-@@ -1355,34 +_,99 @@
+@@ -1355,34 +_,101 @@
                      }
                  case SWAP_ITEM_WITH_OFFHAND:
                      if (!this.player.isSpectator()) {
 +                        var event = net.neoforged.neoforge.common.CommonHooks.onLivingSwapHandItems(this.player);
-+                        if (event.isCanceled()) return;
++                        if (event.isCanceled()) {
++                            return;
++                        }
                          ItemStack swap = this.player.getItemInHand(InteractionHand.OFF_HAND);
 -                        this.player.setItemInHand(InteractionHand.OFF_HAND, this.player.getItemInHand(InteractionHand.MAIN_HAND));
 -                        this.player.setItemInHand(InteractionHand.MAIN_HAND, swap);
@@ -1725,11 +1731,16 @@
          this.player.getTextFilter().leave();
      }
  
-@@ -1549,7 +_,17 @@
+@@ -1549,7 +_,22 @@
      @Override
      public void handleSetCarriedItem(ServerboundSetCarriedItemPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
 +        if (this.player.isImmobile()) return; // CraftBukkit
++
++        if (net.neoforged.neoforge.event.EventHooks.onSwitchHotbarSlotPre(this.player, this.player.getInventory().getSelectedSlot(), packet.getSlot())) {
++            return;
++        }
++
          if (packet.getSlot() >= 0 && packet.getSlot() < Inventory.getSelectionSize()) {
 +            if (packet.getSlot() == this.player.getInventory().getSelectedSlot()) { return; } // Paper - don't fire itemheldevent when there wasn't a slot change
 +            PlayerItemHeldEvent event = new PlayerItemHeldEvent(this.getCraftPlayer(), this.player.getInventory().getSelectedSlot(), packet.getSlot());

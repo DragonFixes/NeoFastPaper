@@ -26,7 +26,7 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
-@@ -37,23 +_,58 @@
+@@ -37,23 +_,56 @@
      private static final Component TIMEOUT_DISCONNECTION_MESSAGE = Component.translatable("disconnect.timeout");
      static final Component DISCONNECT_UNEXPECTED_QUERY = Component.translatable("multiplayer.disconnect.unexpected_query_response");
      protected final MinecraftServer server;
@@ -46,9 +46,7 @@
 +    private volatile int latency; // Paper - improve keepalives - make volatile
 +    private final io.papermc.paper.util.KeepAlive keepAlive; // Paper - improve keepalives
      private volatile boolean suspendFlushingOnServerThread = false;
-+    /**
-+     * Holds the current connection type, based on the types of payloads that have been received so far.
-+     */
++    /// Neo: Holds the current connection type, based on the types of payloads that have been received so far.
 +    protected net.neoforged.neoforge.network.connection.ConnectionType connectionType;
 +
 +    // CraftBukkit start
@@ -91,7 +89,7 @@
  
      private void close() {
          if (!this.closed) {
-@@ -78,27 +_,168 @@
+@@ -78,27 +_,169 @@
  
      @Override
      public void handleKeepAlive(ServerboundKeepAlivePacket packet) {
@@ -156,31 +154,31 @@
 +
      @Override
      public void handleCustomPayload(ServerboundCustomPayloadPacket packet) {
-+        // Neo: Unconditionally handle register/unregister payloads.
-+        if (packet.payload() instanceof net.neoforged.neoforge.network.payload.MinecraftRegisterPayload minecraftRegisterPayload) {
-+            net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(this.getConnection(), minecraftRegisterPayload.newChannels());
-+            return;
-+        }
-+
-+        if (packet.payload() instanceof net.neoforged.neoforge.network.payload.MinecraftUnregisterPayload minecraftUnregisterPayload) {
-+            net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftUnregister(this.getConnection(), minecraftUnregisterPayload.forgottenChannels());
-+            return;
-+        }
-+
-+        if (packet.payload() instanceof net.neoforged.neoforge.network.payload.CommonVersionPayload commonVersionPayload) {
-+            net.neoforged.neoforge.network.registration.NetworkRegistry.checkCommonVersion(this, commonVersionPayload);
-+            return;
-+        }
-+
-+        if (packet.payload() instanceof net.neoforged.neoforge.network.payload.CommonRegisterPayload commonRegisterPayload) {
-+            net.neoforged.neoforge.network.registration.NetworkRegistry.onCommonRegister(this, commonRegisterPayload);
-+            return;
-+        }
-+
-+        // Neo: Handle modded payloads. Vanilla payloads do not get sent to the modded handling pass. Additional payloads cannot be registered in the minecraft domain.
-+        if (net.neoforged.neoforge.network.registration.NetworkRegistry.isModdedPayload(packet.payload())) {
-+            net.neoforged.neoforge.network.registration.NetworkRegistry.handleModdedPayload(this, packet);
-+            return;
++        switch (packet.payload()) {
++            // Neo: Unconditionally handle register/unregister payloads.
++            case net.neoforged.neoforge.network.payload.MinecraftRegisterPayload(var newChannels) -> {
++                net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftRegister(this.getConnection(), newChannels);
++                return;
++            }
++            case net.neoforged.neoforge.network.payload.MinecraftUnregisterPayload(var forgottenChannels) -> {
++                net.neoforged.neoforge.network.registration.NetworkRegistry.onMinecraftUnregister(this.getConnection(), forgottenChannels);
++                return;
++            }
++            case net.neoforged.neoforge.network.payload.CommonVersionPayload commonVersionPayload -> {
++                net.neoforged.neoforge.network.registration.NetworkRegistry.checkCommonVersion(this, commonVersionPayload);
++                return;
++            }
++            case net.neoforged.neoforge.network.payload.CommonRegisterPayload commonRegisterPayload -> {
++                net.neoforged.neoforge.network.registration.NetworkRegistry.onCommonRegister(this, commonRegisterPayload);
++                return;
++            }
++            // Neo: Handle modded payloads. Vanilla payloads do not get sent to the modded handling pass. Additional payloads cannot be registered in the minecraft domain.
++            default -> {
++                if (net.neoforged.neoforge.network.registration.NetworkRegistry.isModdedPayload(packet.payload())) {
++                    net.neoforged.neoforge.network.registration.NetworkRegistry.handleModdedPayload(this, packet);
++                    return;
++                }
++            }
 +        }
 +
 +        // Paper start
@@ -258,6 +256,7 @@
      public void handleCustomClickAction(ServerboundCustomClickActionPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
 -        this.server.handleCustomClickAction(packet.id(), packet.payload());
++        // Neo: provide source player to click action handler, if available
 +        this.server.handleCustomClickAction(packet.id(), packet.payload(), this instanceof ServerGamePacketListenerImpl gamePacketListener ? gamePacketListener.getPlayer() : null, this.playerProfile());
 +        // Paper start - Implement click callbacks with custom click action
 +        final io.papermc.paper.event.player.PaperPlayerCustomClickEvent event = new io.papermc.paper.event.player.PaperPlayerCustomClickEvent(io.papermc.paper.adventure.PaperAdventure.asAdventure(packet.id()), this.getApiConnection(), packet.payload().orElse(null));
@@ -487,30 +486,22 @@
  
      protected boolean isSingleplayerOwner() {
          return this.server.isSingleplayerOwner(new NameAndId(this.playerProfile()));
-@@ -199,7 +_,43 @@
+@@ -199,7 +_,35 @@
          return this.latency;
      }
  
-+    /**
-+     * Creates a new cookie for this connection.
-+     *
-+     * @param clientInformation The client information.
-+     * @return The cookie.
-+     * @deprecated Use {@link #createCookie(ClientInformation, net.neoforged.neoforge.network.connection.ConnectionType)} instead, keeping the connection type information available.
-+     */
++    /// @deprecated Neo: Use [#createCookie(ClientInformation, net.neoforged.neoforge.network.connection.ConnectionType)] instead, keeping the connection type information available.
 +    @Deprecated
      protected CommonListenerCookie createCookie(ClientInformation clientInformation) {
 -        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred);
 +        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.clientBrand, this.pluginMessagerChannels, this.keepAlive.copyForListenerHandoff());
 +    }
 +
-+    /**
-+     * Creates a new cookie for this connection.
-+     *
-+     * @param clientInformation The client information.
-+     * @param connectionType Whether the connection is modded.
-+     * @return The cookie.
-+     */
++    /// Neo: Creates a new cookie with connection type info for this connection.
++    ///
++    /// @param clientInformation The client information.
++    /// @param connectionType    Whether the connection is modded.
++    /// @return the cookie.
 +    protected CommonListenerCookie createCookie(ClientInformation clientInformation, net.neoforged.neoforge.network.connection.ConnectionType connectionType) {
 +        // Paper start - listener handoff should reset pending keepalive expectations
 +        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, connectionType, this.clientBrand, this.pluginMessagerChannels, this.keepAlive.copyForListenerHandoff());
@@ -519,7 +510,7 @@
 +
 +    @Override
 +    public Connection getConnection() {
-+        return connection;
++        return this.connection;
 +    }
 +
 +    @Override
@@ -529,6 +520,6 @@
 +
 +    @Override
 +    public net.neoforged.neoforge.network.connection.ConnectionType getConnectionType() {
-+        return connectionType;
++        return this.connectionType;
      }
  }

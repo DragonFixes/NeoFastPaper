@@ -9,14 +9,16 @@
                  }
              }, durationScale);
          }
-@@ -197,6 +_,10 @@
+@@ -197,6 +_,12 @@
          if (!modifiers.isEmpty()) {
              lines.accept(CommonComponents.EMPTY);
              lines.accept(Component.translatable("potion.whenDrank").withStyle(ChatFormatting.DARK_PURPLE));
 +
 +            // Neo: Override handling of potion attribute tooltips to support IAttributeExtension
 +            net.neoforged.neoforge.common.util.AttributeUtil.addPotionTooltip(modifiers, lines);
-+            if (true) return;
++            if (true) {
++                return;
++            }
  
              for (Pair<Holder<Attribute>, AttributeModifier> entry : modifiers) {
                  AttributeModifier modifier = entry.getSecond();

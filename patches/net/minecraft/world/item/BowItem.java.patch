@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/BowItem.java
 +++ b/net/minecraft/world/item/BowItem.java
-@@ -26,11 +_,18 @@
+@@ -26,11 +_,20 @@
      public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity entity, int remainingTime) {
          if (entity instanceof Player player) {
              ItemStack projectile = player.getProjectile(itemStack);
@@ -15,7 +15,9 @@
  
              int timeHeld = this.getUseDuration(itemStack, entity) - remainingTime;
 +            timeHeld = net.neoforged.neoforge.event.EventHooks.onArrowLoose(itemStack, level, player, timeHeld);
-+            if (timeHeld < 0) return false;
++            if (timeHeld < 0) {
++                return false;
++            }
              float pow = getPowerForTime(timeHeld);
              if (pow < 0.1) {
                  return false;
@@ -34,14 +36,16 @@
              }
  
              level.playSound(
-@@ -89,7 +_,11 @@
+@@ -89,7 +_,13 @@
      public InteractionResult use(Level level, Player player, InteractionHand hand) {
          ItemStack itemStack = player.getItemInHand(hand);
          boolean foundProjectile = !player.getProjectile(itemStack).isEmpty();
 -        if (!player.hasInfiniteMaterials() && !foundProjectile) {
 +
 +        InteractionResult ret = net.neoforged.neoforge.event.EventHooks.onArrowNock(itemStack, level, player, hand, foundProjectile);
-+        if (ret != null) return ret;
++        if (ret != null) {
++            return ret;
++        }
 +
 +        if (!player.hasInfiniteMaterials() && !foundProjectile && !(level.purpurConfig.infinityWorksWithoutArrows && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.INFINITY, itemStack) > 0)) { // Purpur - Infinity bow settings
              return InteractionResult.FAIL;

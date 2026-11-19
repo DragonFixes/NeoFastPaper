@@ -200,7 +200,7 @@
      private enum RaidStatus implements StringRepresentable {
          ONGOING("ongoing"),
          VICTORY("victory"),
-@@ -834,16 +_,65 @@
+@@ -834,16 +_,68 @@
          VINDICATOR(EntityTypes.VINDICATOR, new int[]{0, 0, 2, 0, 1, 4, 2, 5}),
          EVOKER(EntityTypes.EVOKER, new int[]{0, 0, 0, 0, 0, 1, 1, 2}),
          PILLAGER(EntityTypes.PILLAGER, new int[]{0, 4, 3, 3, 4, 4, 4, 2}),
@@ -209,9 +209,11 @@
          RAVAGER(EntityTypes.RAVAGER, new int[]{0, 0, 0, 1, 0, 1, 0, 2});
  
          private static final Raid.RaiderType[] VALUES = values();
-+        @Deprecated // Neo: null for custom types, use the supplier instead
++        /// @deprecated Neo: null for custom types, use the supplier instead
++        @Deprecated
          private final EntityType<? extends Raider> entityType;
          private final int[] spawnsPerWaveBeforeBonus;
++        /// Neo: holds a supplier of the entity type
 +        final java.util.function.Supplier<EntityType<? extends Raider>> entityTypeSupplier;
  
 +        @net.neoforged.fml.common.asm.enumextension.ReservedConstructor
@@ -222,7 +224,8 @@
 +            this.entityTypeSupplier = () -> entityType;
 +        }
 +
-+        private RaiderType(java.util.function.Supplier<EntityType<? extends Raider>> entityTypeSupplier, int[] spawnsPerWave) {
++        /// Neo: constructor for modded raider types
++        RaiderType(java.util.function.Supplier<EntityType<? extends Raider>> entityTypeSupplier, int[] spawnsPerWave) {
 +            this.entityType = null;
 +            this.spawnsPerWaveBeforeBonus = spawnsPerWave;
 +            this.entityTypeSupplier = entityTypeSupplier;

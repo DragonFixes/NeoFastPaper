@@ -19,7 +19,7 @@
          BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
          List<LivingEntity> entities = source.level().getEntitiesOfClass(LivingEntity.class, new AABB(pos), entity -> entity.canEquipWithDispenser(dispensed));
          if (entities.isEmpty()) {
-@@ -25,14 +_,43 @@
+@@ -25,14 +_,45 @@
          }
  
          LivingEntity target = entities.getFirst();
@@ -28,8 +28,10 @@
 -        target.setItemSlot(slot, equip);
 +        EquipmentSlot slot = source.level().purpurConfig.dispenserApplyCursedArmor ? target.getEquipmentSlotForItem(dispensed) : target.getEquipmentSlotForDispenserItem(dispensed);
 +        if (slot == null) return false; // Purpur - Dispenser curse of binding protection
-+        // Neo: Respect IItemExtension#canEquip in dispenseArmor
-+        if (!dispensed.canEquip(slot, target)) return false;
++        // Neo: Respect IItemExtension#canEquip in dispenseEquipment()
++        if (!dispensed.canEquip(slot, target)) {
++            return false;
++        }
 +        ItemStack equip = dispensed.copyWithCount(1); // Paper - shrink below and single item in event
 +        // CraftBukkit start
 +        net.minecraft.world.level.Level world = source.level();

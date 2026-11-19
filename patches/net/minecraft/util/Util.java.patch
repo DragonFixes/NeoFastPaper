@@ -123,12 +123,13 @@
      public static void throwAsRuntime(Throwable throwable) {
          throw throwable instanceof RuntimeException runtimeException ? runtimeException : new RuntimeException(throwable);
      }
-@@ -318,8 +_,8 @@
+@@ -318,8 +_,9 @@
                  .getSchema(DataFixUtils.makeKey(SharedConstants.getCurrentVersion().dataVersion().version()))
                  .getChoiceType(reference, name);
          } catch (IllegalArgumentException e) {
 -            LOGGER.error("No data fixer registered for {}", name);
 -            if (SharedConstants.IS_RUNNING_IN_IDE) {
++            // Neo: silence datafixer errors for modded entity types
 +            LOGGER.debug("No data fixer registered for {}", name);
 +            if (SharedConstants.IS_RUNNING_IN_IDE && false) {
                  throw e;

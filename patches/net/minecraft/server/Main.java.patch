@@ -167,7 +167,7 @@
  
              Path pidFilePath = options.valueOf(pidFile);
              if (pidFilePath != null) {
-@@ -103,30 +_,99 @@
+@@ -103,30 +_,102 @@
                  JvmProfiler.INSTANCE.start(Environment.SERVER);
              }
  
@@ -184,7 +184,10 @@
              Util.startTimerHackThread();
              Path settingsFile = Paths.get("server.properties");
 -            DedicatedServerSettings settings = new DedicatedServerSettings(settingsFile);
-+            if (!options.has(initSettings)) net.neoforged.neoforge.server.loading.ServerModLoader.load(false); // Load mods before we load almost anything else anymore. Single spot now. Only loads if they haven't passed the initserver param
++            if (!options.has(initSettings)) {
++                // Neo: Load mods before we load almost anything else. Only loads if they haven't passed the initSettings param
++                net.neoforged.neoforge.server.loading.ServerModLoader.load(false);
++            }
 +            DedicatedServerSettings settings = new DedicatedServerSettings(options);// CraftBukkit - CLI argument support
              settings.forceSave();
 +            // Paper start
@@ -374,7 +377,7 @@
                          thread,
                          access,
                          packRepository,
-@@ -229,20 +_,23 @@
+@@ -229,20 +_,24 @@
                      return server;
                  }
              );
@@ -383,7 +386,8 @@
                  @Override
                  public void run() {
                      dedicatedServer.halt(true);
-+                    org.apache.logging.log4j.LogManager.shutdown(); // we're manually managing the logging shutdown on the server. Make sure we do it here at the end.
++                    // Neo: we're manually managing the logging shutdown on the server. Make sure we do it here at the end.
++                    org.apache.logging.log4j.LogManager.shutdown();
                  }
              };
              shutdownThread.setUncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER));

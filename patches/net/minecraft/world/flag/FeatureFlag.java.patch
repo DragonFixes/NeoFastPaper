@@ -9,11 +9,10 @@
 +    public final FeatureFlagUniverse universe;
 +    public final long mask;
 +    final int extMaskIndex;
++    /// Neo: indicates whether this is a modded flag
 +    final boolean modded;
  
-+    /**
-+     * @deprecated Neo: use {@link #FeatureFlag(FeatureFlagUniverse, int, int, boolean)} instead
-+     */
++    /// @deprecated Neo: use [#FeatureFlag(FeatureFlagUniverse, int, int, boolean)] instead
 +    @Deprecated
      FeatureFlag(FeatureFlagUniverse universe, int bit) {
 +        this(universe, bit, 0, false);
@@ -26,7 +25,8 @@
 +        this.modded = modded;
 +    }
 +
++    /// Neo: {@return whether this is a modded flag}
 +    public boolean isModded() {
-+        return modded;
++        return this.modded;
      }
  }

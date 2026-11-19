@@ -101,12 +101,12 @@
              : Optional.empty();
 +    }
 +
-+    // Neo: expose recipe map
++    /// Neo: {@return the recipe map}
 +    public RecipeMap recipeMap() {
 +        return this.recipes;
 +    }
 +
-+    // Neo: set recipe priority map
++    /// Neo: set recipe priority map
 +    public void setPriorityMap(Object2IntMap<ResourceKey<net.minecraft.world.item.crafting.Recipe<?>>> recipePriorities) {
 +        this.recipePriorities = recipePriorities;
      }

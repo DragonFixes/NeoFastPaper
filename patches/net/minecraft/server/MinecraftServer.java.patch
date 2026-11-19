@@ -135,19 +135,15 @@
      private final StructureTemplateManager structureTemplateManager;
      private final ServerTickRateManager tickRateManager;
      private final ServerDebugSubscribers debugSubscribers = new ServerDebugSubscribers(this);
-@@ -288,12 +_,226 @@
+@@ -288,12 +_,222 @@
      private final SuppressedExceptionCollector suppressedExceptions = new SuppressedExceptionCollector();
      private final DiscontinuousFrame tickFrame;
      private final PacketProcessor packetProcessor;
 -    private final TimerQueue<MinecraftServer> scheduledEvents;
 +    // Paper - per-level scheduledEvents
      private final ServerClockManager clockManager;
-+    private static final com.google.gson.Gson STATUS_GSON = new com.google.gson.Gson();
-+    /// Neo: cache the server status JSON in case a client spams requests
-+    @Nullable
-+    private String cachedServerStatus;
-+    private final Map<ResourceKey<Level>, long[]> perWorldTickTimes = Maps.newIdentityHashMap();
-+
++    /// Neo: stores how much time each dimension took per tick over the last 100 ticks
++    private final Map<ResourceKey<Level>, long[]> perDimensionTickTimes = Maps.newIdentityHashMap();
 +    /// Neo: data attachments scoped to this server
 +    private final net.neoforged.neoforge.attachment.ServerSessionData sessionData;
 +
@@ -928,7 +924,7 @@
          this.running = false;
          if (wait) {
              try {
-@@ -701,37 +_,234 @@
+@@ -701,37 +_,233 @@
          }
      }
  
@@ -1074,8 +1070,7 @@
 +            this.initTickSchedule(); // Paper - improve tick loop
              this.statusIcon = this.loadStatusIcon().orElse(null);
              this.status = this.buildServerStatus();
-+            resetStatusCache(status);
-+
+ 
 +            this.server.spark.enableBeforePlugins(); // Paper - spark
 +            // Spigot start
 +            // Paper start
@@ -1124,7 +1119,7 @@
 +                }
 +            }
 +            // Purpur end - Migrate Setting to reintroduce end void rings
- 
++
              while (this.running) {
 -                long thisTickNanos;
 +                final long tickStart = System.nanoTime(); // Paper - improve tick loop
@@ -1320,7 +1315,7 @@
          Profiler.get().incrementCounter("runTask");
          super.doRunTask(task);
      }
-@@ -942,40 +_,90 @@
+@@ -942,27 +_,47 @@
      }
  
      protected void tickServer(BooleanSupplier haveTime) {
@@ -1369,9 +1364,7 @@
          this.tickRateManager.tick();
          this.tickChildren(haveTime);
          if (nano - this.lastServerStatus >= STATUS_EXPIRE_TIME_NANOS) {
-             this.lastServerStatus = nano;
-             this.status = this.buildServerStatus();
-+            this.resetStatusCache(status);
+@@ -971,11 +_,40 @@
          }
  
          this.ticksUntilAutosave--;
@@ -1459,9 +1452,8 @@
              Optional.of(players),
              Optional.of(ServerStatus.Version.current()),
              Optional.ofNullable(this.statusIcon),
--            this.enforceSecureProfile()
-+            this.enforceSecureProfile(),
-+            true //TODO Neo: Possible build a system which indicates what the status of the modded server is.
+             this.enforceSecureProfile()
++            , true //TODO Neo: Possible build a system which indicates what the status of the modded server is.
          );
      }
  
@@ -1515,7 +1507,7 @@
              profiler.pop();
          }
  
-@@ -1088,13 +_,27 @@
+@@ -1088,13 +_,28 @@
              profiler.pop();
          }
  
@@ -1530,6 +1522,7 @@
  
 +        this.isIteratingOverLevels = true; // Paper - Throw exception on world create while being ticked
          for (ServerLevel level : this.getAllLevels()) {
++            // Neo: capture dimension tick start time for per-dimension tick time measurement
 +            long tickStart = Util.getNanos();
 +            level.hasPhysicsEvent = org.bukkit.event.block.BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length > 0; // Paper - BlockPhysicsEvent
 +            level.hasEntityMoveEvent = io.papermc.paper.event.entity.EntityMoveEvent.getHandlerList().getRegisteredListeners().length > 0; // Paper - Add EntityMoveEvent
@@ -1543,7 +1536,7 @@
              try {
                  level.tick(haveTime);
              } catch (Throwable t) {
-@@ -1102,10 +_,15 @@
+@@ -1102,10 +_,16 @@
                  level.fillReportDetails(report);
                  throw new ReportedException(report);
              }
@@ -1551,7 +1544,8 @@
  
              profiler.pop();
              profiler.pop();
-+            this.perWorldTickTimes.computeIfAbsent(level.dimension(), _ -> new long[100])[this.tickCount % 100] = Util.getNanos() - tickStart;
++            // Neo: store the time this dimension took to tick
++            this.perDimensionTickTimes.computeIfAbsent(level.dimension(), _ -> new long[100])[this.tickCount % 100] = Util.getNanos() - tickStart;
 +            level.explosionDensityCache.clear(); // Paper - Optimize explosions
          }
 +
@@ -1953,17 +1947,6 @@
          if (this.willStartRecordingMetrics) {
              this.metricsRecorder = ActiveMetricsRecorder.createStarted(
                  new ServerMetricsSamplersProvider(Util.timeSource(), this.isDedicatedServer()),
-@@ -1971,6 +_,10 @@
-         return this.worldData;
-     }
- 
-+    public MinecraftServer.ReloadableResources getServerResources() {
-+         return resources;
-+    }
-+
-     public RegistryAccess.Frozen registryAccess() {
-         return this.registries.compositeAccess();
-     }
 @@ -2034,27 +_,41 @@
  
      public void logChatMessage(Component message, ChatType.Bound chatType, @Nullable String tag) {
@@ -1998,7 +1981,7 @@
 +        }
 +    }
 +
-+    /// @deprecated Neo: Use the overload that has the player context and triggers the appropriate event.
++    /// @deprecated Neo: Use [#handleCustomClickAction(Identifier, Optional, ServerPlayer, GameProfile)] instead
 +    @Deprecated
      public void handleCustomClickAction(Identifier id, Optional<Tag> payload) {
          LOGGER.debug("Received custom click action {} with payload {}", id, payload.orElse(null));
@@ -2093,26 +2076,29 @@
      }
  
      public boolean acceptsTransfers() {
-@@ -2204,6 +_,24 @@
+@@ -2204,6 +_,27 @@
          return this.debugSubscribers;
      }
  
++    /// Neo: {@return the current reloadable resources of this server}
++    public MinecraftServer.ReloadableResources getServerResources() {
++        return this.resources;
++    }
++
 +    @Override
 +    public net.neoforged.neoforge.attachment.SessionData getSessionData() {
 +        return this.sessionData;
 +    }
 +
-+    public long @Nullable[] getTickTime(ResourceKey<Level> dim) {
-+        return this.perWorldTickTimes.get(dim);
++    /// Neo: {@return the tick time of the given dimension over the last 100 ticks}
++    public long @Nullable[] getTickTime(ResourceKey<Level> dimension) {
++        return this.perDimensionTickTimes.get(dimension);
 +    }
 +
-+    private void resetStatusCache(ServerStatus status) {
-+        this.cachedServerStatus = STATUS_GSON.toJson(ServerStatus.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, status)
-+                .result().orElseThrow());
-+    }
-+
++    /// @deprecated Neo: cached status is non-functional
++    @Deprecated(forRemoval = true, since = "26.3")
 +    public @Nullable String getStatusJson() {
-+        return this.cachedServerStatus;
++        return null;
 +    }
 +
      public enum MultiplayerScope {

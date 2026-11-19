@@ -17,11 +17,13 @@
  
      public ConversionTracker(
          M mob,
-@@ -53,6 +_,7 @@
+@@ -53,6 +_,9 @@
      public void tick() {
          if (this.mob.level() instanceof ServerLevel serverLevel && this.mob.isAlive() && !this.mob.isNoAi()) {
              if (this.isAfflicted.getAsBoolean()) {
-+                if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this.mob, this.convertsTo.get(), (timer) -> this.conversionTime = timer)) return;
++                if (!net.neoforged.neoforge.event.EventHooks.canLivingConvert(this.mob, this.convertsTo.get(), (timer) -> this.conversionTime = timer)) {
++                    return;
++                }
                  if (this.isConverting()) {
                      this.conversionTime--;
                      if (this.conversionTime < 0) {

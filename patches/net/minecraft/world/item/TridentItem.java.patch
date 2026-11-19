@@ -63,14 +63,3 @@
                      player.push(xd, yd, zd);
                      player.startAutoSpinAttack(20, 8.0F, itemStack);
                      if (player.onGround()) {
-@@ -145,5 +_,10 @@
-         ThrownTrident trident = new ThrownTrident(level, position.x(), position.y(), position.z(), itemStack.copyWithCount(1));
-         trident.pickup = AbstractArrow.Pickup.ALLOWED;
-         return trident;
-+    }
-+
-+    @Override
-+    public boolean canPerformAction(ItemInstance stack, net.neoforged.neoforge.common.ItemAbility itemAbility) {
-+        return net.neoforged.neoforge.common.ItemAbilities.DEFAULT_TRIDENT_ACTIONS.contains(itemAbility);
-     }
- }

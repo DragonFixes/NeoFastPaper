@@ -384,7 +384,7 @@
      }
  
      public int viewDistance() {
-@@ -403,11 +_,16 @@
+@@ -403,11 +_,17 @@
          }
  
          if (this.rconThread != null) {
@@ -397,6 +397,7 @@
 +            // this.queryThreadGs4.stop(); // Paper - don't wait for remote connections
 +        }
 +
++        // Neo: shut down lan pinger
 +        if (this.dediLanPinger != null) {
 +            this.dediLanPinger.interrupt();
 +            this.dediLanPinger = null;
@@ -497,7 +498,7 @@
      }
  
      @Override
-@@ -707,21 +_,65 @@
+@@ -707,21 +_,66 @@
  
      @Override
      public String getPluginNames() {
@@ -560,6 +561,7 @@
 +        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.GameShuttingDownEvent());
          super.stopServer();
 -        Util.shutdownExecutors();
++        // Neo: shut down lan pinger
 +        if (this.dediLanPinger != null) {
 +            this.dediLanPinger.interrupt();
 +            this.dediLanPinger = null;
