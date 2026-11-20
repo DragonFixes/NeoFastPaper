@@ -2113,15 +2113,23 @@
              }
          } else {
              this.noJumpDelay = 0;
-@@ -3119,7 +_,7 @@
+@@ -3119,8 +_,14 @@
          profiler.pop();
          if (this.level() instanceof ServerLevel serverLevel) {
              profiler.push("freezing");
 -            if (!this.isInPowderSnow || !this.canFreeze()) {
+-                this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2));
 +            if ((!this.isInPowderSnow || !this.canFreeze()) && !this.freezeLocked) { // Paper - Freeze Tick Lock API
-                 this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2));
++                // Leaf start - Only update frozen ticks if changed
++                int ticksFrozen = this.getTicksFrozen();
++                int newTicksFrozen = Math.max(0, ticksFrozen - 2);
++                if (ticksFrozen != newTicksFrozen) {
++                    this.setTicksFrozen(newTicksFrozen);
++                }
++                // Leaf end - Only update frozen ticks if changed
              }
  
+             this.removeFrost();
 @@ -3140,9 +_,61 @@
  
          this.pushEntities();
