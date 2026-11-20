@@ -110,9 +110,15 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
         if (!patch.isEmpty()) {
             // Paper start - store data in a DataComponentMap to be used to construct CraftBlockEntityStates
             final DataComponentMap.Builder map = DataComponentMap.builder();
-            final net.minecraft.world.level.block.entity.BlockEntity dummyBlockEntity = java.util.Objects.requireNonNull(
-                org.bukkit.craftbukkit.block.CraftBlockStates.createNewBlockEntity(this.materialForBlockEntityType())
-            );
+            final net.minecraft.world.level.block.entity.BlockEntity dummyBlockEntity =
+                org.bukkit.craftbukkit.block.CraftBlockStates.createNewBlockEntity(this.materialForBlockEntityType());
+            // Youer start - modded entity blocks have no CraftBlockEntityState factory, so there is no
+            // block entity to ask which components it reads. Their components stay in unhandledTags,
+            // which CraftMetaItem writes back to the item unchanged.
+            if (dummyBlockEntity == null) {
+                return;
+            }
+            // Youer end
 
             // we don't care about what's in here, all
             // we want is to know which data component types are referenced
