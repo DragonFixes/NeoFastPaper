@@ -107,6 +107,33 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
                     new ClassCheck("net.p3pp3rf1y.sophisticatedcore.controller.IControllableStorage",
                             Set.of(),
                             Set.of("getControlledStorageBlockPos ()Lnet/minecraft/core/BlockPos;"))
+            )),
+            // custom.infinite_power: these mixins check com.mohistmc.youer.feature.InfinitePower at run time
+            "ae2-power-grid", new Group(List.of("ae2"), List.of(
+                    new ClassCheck("appeng.me.service.EnergyService",
+                            Set.of(),
+                            Set.of("extractAEPower (DLappeng/api/config/Actionable;Lappeng/api/config/PowerMultiplier;)D",
+                                    "isNetworkPowered ()Z"))
+            )),
+            "ae2-power-machines", new Group(List.of("ae2"), List.of(
+                    new ClassCheck("appeng.blockentity.powersink.AEBasePoweredBlockEntity",
+                            Set.of(),
+                            Set.of("extractAEPower (DLappeng/api/config/Actionable;)D", "getInternalCurrentPower ()D",
+                                    "getAECurrentPower ()D", "getInternalMaxPower ()D"))
+            )),
+            "ae2-power-items", new Group(List.of("ae2"), List.of(
+                    new ClassCheck("appeng.items.tools.powered.powersink.AEBasePoweredItem",
+                            Set.of(),
+                            Set.of("extractAEPower (Lnet/minecraft/world/item/ItemStack;DLappeng/api/config/Actionable;)D",
+                                    "getAECurrentPower (Lnet/minecraft/world/item/ItemStack;)D",
+                                    "getAEMaxPower (Lnet/minecraft/world/item/ItemStack;)D"))
+            )),
+            "powah-power", new Group(List.of("powah"), List.of(
+                    new ClassCheck("owmii.powah.lib.logistics.energy.Energy",
+                            Set.of("capacity:J", "stored:J"),
+                            Set.of("getStored ()J", "getEnergyStored ()J", "isEmpty ()Z", "isFull ()Z", "getPercent ()J",
+                                    "subSized ()F", "toComparatorPower ()I", "consume (J)J",
+                                    "extractEnergy (JLnet/neoforged/neoforge/transfer/transaction/TransactionContext;)J"))
             ))
     );
 
@@ -115,7 +142,11 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
             "ae2.CompositeStorageMixin", "ae2-storage-bus",
             "ae2.CompositeStorageInventoryCacheMixin", "ae2-storage-bus",
             "ae2.MEInventoryHandlerMixin", "ae2-storage-bus",
-            "toms.InventoryConnectorMixin", "toms-sophisticated-controller"
+            "toms.InventoryConnectorMixin", "toms-sophisticated-controller",
+            "power.AE2EnergyServiceMixin", "ae2-power-grid",
+            "power.AE2PoweredBlockEntityMixin", "ae2-power-machines",
+            "power.AE2PoweredItemMixin", "ae2-power-items",
+            "power.PowahEnergyMixin", "powah-power"
     );
 
     private final Map<String, Boolean> groupResults = new HashMap<>();

@@ -100,6 +100,7 @@ public class ItemAccessEnergyHandler implements EnergyHandler {
 
     @Override
     public long getAmountAsLong() {
+        if (com.mohistmc.youer.feature.InfinitePower.enabled) return getCapacityAsLong(); // Youer - infinite power
         // Cast as the product of two ints might overflow an int, but fits into a long
         return (long) itemAccess.getAmount() * getAmountFrom(itemAccess.getResource());
     }
@@ -159,6 +160,12 @@ public class ItemAccessEnergyHandler implements EnergyHandler {
         }
 
         ItemResource accessResource = itemAccess.getResource();
+        // Youer start - infinite power
+        // Pays out as a full item would and leaves the item's stored energy untouched.
+        if (com.mohistmc.youer.feature.InfinitePower.enabled) {
+            return accessResource.is(validItem) ? Math.min(amountPerItem, capacity) * accessAmount : 0;
+        }
+        // Youer end - infinite power
         // If the resource is not validItem this will return 0 and avoid extraction
         int currentAmountPerItem = getAmountFrom(accessResource);
 

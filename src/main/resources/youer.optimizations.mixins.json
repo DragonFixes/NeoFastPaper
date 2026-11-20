@@ -7,7 +7,11 @@
     "ae2.CompositeStorageMixin",
     "ae2.CompositeStorageInventoryCacheMixin",
     "ae2.MEInventoryHandlerMixin",
-    "toms.InventoryConnectorMixin"
+    "toms.InventoryConnectorMixin",
+    "power.AE2EnergyServiceMixin",
+    "power.AE2PoweredBlockEntityMixin",
+    "power.AE2PoweredItemMixin",
+    "power.PowahEnergyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

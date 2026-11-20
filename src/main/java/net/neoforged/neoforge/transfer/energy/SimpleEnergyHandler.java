@@ -113,8 +113,22 @@ public class SimpleEnergyHandler implements EnergyHandler, ValueIOSerializable {
      */
     protected void onEnergyChanged(int previousAmount) {}
 
+    // Youer start - infinite power
+    /**
+     * Fills the buffer when {@code custom.infinite_power} is on. Runs before every read and extract, so subclasses
+     * that read {@link #energy} directly see a full buffer too. Inside {@link #extract} it runs before the journal
+     * snapshot, so a reverted transaction returns to full.
+     */
+    private void youer$refill() {
+        if (com.mohistmc.youer.feature.InfinitePower.enabled) {
+            this.energy = this.capacity;
+        }
+    }
+    // Youer end - infinite power
+
     @Override
     public long getAmountAsLong() {
+        youer$refill(); // Youer - infinite power
         return this.energy;
     }
 
@@ -140,6 +154,7 @@ public class SimpleEnergyHandler implements EnergyHandler, ValueIOSerializable {
     public int extract(int amount, TransactionContext transaction) {
         TransferPreconditions.checkNonNegative(amount);
 
+        youer$refill(); // Youer - infinite power
         int extracted = Math.min(energy, Math.min(amount, maxExtract));
         if (extracted > 0) {
             energyJournal.updateSnapshots(transaction);

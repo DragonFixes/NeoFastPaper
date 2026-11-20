@@ -8,6 +8,7 @@ import com.mohistmc.youer.commands.ItemsCommand;
 import com.mohistmc.youer.commands.PermissionCommand;
 import com.mohistmc.youer.commands.ShowsCommand;
 import com.mohistmc.youer.commands.YouerCommand;
+import com.mohistmc.youer.feature.InfinitePower;
 import com.mohistmc.youer.feature.YouerPlugin;
 import com.mohistmc.youer.feature.ban.BansCommand;
 import com.mohistmc.youer.feature.entitylimits.EntityLimitsConfig;
@@ -118,6 +119,7 @@ public class YouerConfig {
     public static boolean fakeplayer_callbukkitevent = false;
     public static String message_require_neoforge;
     public static boolean no_damage_particle;
+    public static boolean custom_infinite_power;
     public static boolean backup_world_enable;
     public static int backup_world_interval;
     public static int backup_world_max_backups;
@@ -315,6 +317,8 @@ public class YouerConfig {
         custom_disabled_spawner = getBoolean("custom.disabled_spawner", false);
         custom_disabled_sign_commands = getBoolean("custom.disabled_signblock_commands", true);
         no_damage_particle = getBoolean("custom.no_damage_particle", false);
+        custom_infinite_power = getBoolean("custom.infinite_power", false);
+        InfinitePower.enabled = custom_infinite_power;
 
         backup_world_enable = getBoolean("backup_world.enable", false);
         backup_world_interval = getInt("backup_world.interval", 3600);
