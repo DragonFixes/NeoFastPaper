@@ -11,7 +11,8 @@
     "power.AE2EnergyServiceMixin",
     "power.AE2PoweredBlockEntityMixin",
     "power.AE2PoweredItemMixin",
-    "power.PowahEnergyMixin"
+    "power.PowahEnergyMixin",
+    "power.RefinedStorageEnergyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

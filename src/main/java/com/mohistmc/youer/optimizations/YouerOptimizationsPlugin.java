@@ -134,6 +134,11 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
                             Set.of("getStored ()J", "getEnergyStored ()J", "isEmpty ()Z", "isFull ()Z", "getPercent ()J",
                                     "subSized ()F", "toComparatorPower ()I", "consume (J)J",
                                     "extractEnergy (JLnet/neoforged/neoforge/transfer/transaction/TransactionContext;)J"))
+            )),
+            "refinedstorage-power", new Group(List.of("refinedstorage"), List.of(
+                    new ClassCheck("com.refinedmods.refinedstorage.api.network.impl.energy.EnergyStorageImpl",
+                            Set.of("capacity:J", "stored:J"),
+                            Set.of("getStored ()J", "extract (JLcom/refinedmods/refinedstorage/api/core/Action;)J"))
             ))
     );
 
@@ -146,7 +151,8 @@ public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
             "power.AE2EnergyServiceMixin", "ae2-power-grid",
             "power.AE2PoweredBlockEntityMixin", "ae2-power-machines",
             "power.AE2PoweredItemMixin", "ae2-power-items",
-            "power.PowahEnergyMixin", "powah-power"
+            "power.PowahEnergyMixin", "powah-power",
+            "power.RefinedStorageEnergyMixin", "refinedstorage-power"
     );
 
     private final Map<String, Boolean> groupResults = new HashMap<>();
