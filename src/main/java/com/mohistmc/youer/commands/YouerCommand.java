@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -41,7 +42,7 @@ public class YouerCommand extends Command {
         "windows", "mods", "playermods", "reload",
         "channels_incom", "channels_outgo", "speed", "printthreadcost",
         "packetstats", "heal", "help", "cleardropitem", "memoryfix", "showp",
-        "backupworld", "migratedb"
+        "backupworld", "migratedb", "config"
     };
 
     private final List<String> params = Arrays.asList(COMMAND_LIST);
@@ -112,6 +113,15 @@ public class YouerCommand extends Command {
                 return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
             } else if (args.length == 2 && args[0].equalsIgnoreCase("cleardropitem")) {
                 return Bukkit.getWorlds().stream().map(WorldInfo::getName).toList();
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("config")) {
+                return Stream.of("infinite-power")
+                    .filter(o -> o.startsWith(args[1].toLowerCase(Locale.ENGLISH)))
+                    .toList();
+            } else if (args.length == 3 && args[0].equalsIgnoreCase("config")
+                && args[1].equalsIgnoreCase("infinite-power")) {
+                return Stream.of("true", "false")
+                    .filter(v -> v.startsWith(args[2].toLowerCase(Locale.ENGLISH)))
+                    .toList();
             } else if (args.length == 2 && args[0].equalsIgnoreCase("migratedb")) {
                 List<String> mods = new ArrayList<>(DatabaseMigration.getModuleNames());
                 mods.add("all");
@@ -510,12 +520,45 @@ public class YouerCommand extends Command {
                     }
                 }, "DB-Migration-" + module).start();
             }
+            case "config" -> {
+                return configCommand(sender, args);
+            }
             default -> {
                 showHelp(sender);
                 return true;
             }
         }
 
+        return true;
+    }
+
+    private static final String CONFIG_USAGE = "/youer config infinite-power (<true|false>)";
+
+    /** {@code /youer config infinite-power (<true|false>)}: shows or sets {@code custom.infinite_power}. */
+    private static boolean configCommand(CommandSender sender, String[] args) {
+        if (args.length < 2 || !args[1].equalsIgnoreCase("infinite-power")) {
+            sender.sendMessage(ChatColor.RED + "Usage: " + CONFIG_USAGE);
+            return true;
+        }
+        if (args.length == 2) {
+            sender.sendMessage(ChatColor.GRAY + "Infinite power is " + (YouerConfig.custom_infinite_power ? "on" : "off") + ".");
+            sender.sendMessage(ChatColor.GRAY + "Usage: " + CONFIG_USAGE);
+            return true;
+        }
+        Boolean enabled = switch (args[2].toLowerCase(Locale.ENGLISH)) {
+            case "true", "on" -> Boolean.TRUE;
+            case "false", "off" -> Boolean.FALSE;
+            default -> null;
+        };
+        if (enabled == null) {
+            sender.sendMessage(ChatColor.RED + "Usage: " + CONFIG_USAGE);
+            return true;
+        }
+        boolean saved = YouerConfig.setInfinitePower(enabled);
+        sender.sendMessage(ChatColor.GREEN + "Infinite power " + (enabled ? "enabled" : "disabled") + ".");
+        if (!saved) {
+            sender.sendMessage(ChatColor.RED + "Could not save youer.yml; the change lasts until restart. See the console.");
+        }
         return true;
     }
 
@@ -535,5 +578,6 @@ public class YouerCommand extends Command {
         sender.sendMessage(I18n.as("youercmd.help.help"));
         sender.sendMessage(I18n.as("youercmd.help.backupworld"));
         sender.sendMessage(I18n.as("youercmd.help.migratedb"));
+        sender.sendMessage(ChatColor.AQUA + CONFIG_USAGE + ChatColor.GRAY + " - " + ChatColor.YELLOW + "Show or set a Youer option");
     }
 }

@@ -193,6 +193,26 @@ public class YouerConfig {
         YamlUtils.save(youeryml, yml);
     }
 
+    /**
+     * Sets {@code custom.infinite_power}, applies it at once and writes it to the settings file, so it survives a
+     * restart and a {@code /youer reload}.
+     *
+     * @return whether the file was written
+     */
+    public static boolean setInfinitePower(boolean enabled) {
+        custom_infinite_power = enabled;
+        InfinitePower.enabled = enabled;
+        config.set("custom.infinite_power", enabled);
+        yml.set("custom.infinite_power", enabled);
+        try {
+            config.save(CONFIG_FILE);
+            return true;
+        } catch (IOException ex) {
+            Bukkit.getLogger().log(Level.SEVERE, "Could not save " + CONFIG_FILE, ex);
+            return false;
+        }
+    }
+
     public static void registerCommands() {
         for (Map.Entry<String, Command> entry : commands.entrySet()) {
             MinecraftServer.getServer().server.getCommandMap().register(entry.getKey(), "Youer", entry.getValue());
