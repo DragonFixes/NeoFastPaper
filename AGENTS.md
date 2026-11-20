@@ -50,7 +50,11 @@ Test every change on the test modpack. Booting to `Done` is not enough.
    `mods\StreamlineCore\module-resources\streamline-discord` from the copy.
    They hold a live Discord bot token. Never open those files.
 3. Copy in the newest server jar, accept the EULA, and start it with JDK 25.
-4. **Have a test player connect and do stuff while testing.** Walk and fly
+4. **Skip player tests unless the user asks for one.** Do not run a test
+   player (headless client) unless the user specifically asks for a player
+   test in that request. Console-only boots and console commands are the
+   default. When the user does ask, follow the rest of this step.
+   **When asked: have a test player connect and do stuff while testing.** Walk and fly
    around to load new chunks, break and place blocks, open containers, and
    use a nether portal. Disconnect and reconnect. Many crashes only happen
    when a player joins or plays. A LimitedChunks crash on the first world
