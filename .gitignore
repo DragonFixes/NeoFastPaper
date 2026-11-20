@@ -53,3 +53,5 @@ build
 
 # log files
 **.log
+# Server jar copied by the deployYouerJar task
+/deploy/

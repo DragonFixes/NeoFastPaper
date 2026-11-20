@@ -27,6 +27,10 @@ Run `.\gradlew.bat setup` first on a fresh checkout. Commit the changed
 `projects/youer/build/libs/youer-26.3-<commit>-server.jar`. The `<commit>`
 is the commit HEAD was on when Gradle configured, so it can look out of date.
 Pick the newest file by modification time.
+`youerJar` is finalized by `deployYouerJar`, which also copies that jar to
+`deploy\` at the repo root (git-ignored) and removes older
+`youer-*-server.jar` files there, so `deploy\` always holds just the newest
+build.
 
 ## Mod compatibility
 
