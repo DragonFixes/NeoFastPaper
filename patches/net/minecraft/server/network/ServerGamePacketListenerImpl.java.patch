@@ -2324,16 +2324,19 @@
                      this.resetPosition();
                      this.restartClientLoadTimerAfterRespawn();
                      CriteriaTriggers.CHANGED_DIMENSION.trigger(this.player, Level.END, Level.OVERWORLD);
-@@ -1968,11 +_,11 @@
+@@ -1968,11 +_,13 @@
                          return;
                      }
  
 -                    this.player = this.server.getPlayerList().respawn(this.player, false, Entity.RemovalReason.KILLED);
++                    // Youer - a hardcore death is decided by the level the player died in, the same level data the login packet's hardcore flag comes from
++                    boolean hardcoreDeath = this.player.level().getLevelData().isHardcore();
 +                    this.player = this.server.getPlayerList().respawn(this.player, false, Entity.RemovalReason.KILLED, PlayerRespawnEvent.RespawnReason.DEATH); // CraftBukkit
                      this.resetPosition();
                      this.restartClientLoadTimerAfterRespawn();
-                     if (this.server.isHardcore()) {
+-                    if (this.server.isHardcore()) {
 -                        this.player.setGameMode(GameType.SPECTATOR);
++                    if (hardcoreDeath) { // Youer
 +                        this.player.setGameMode(GameType.SPECTATOR, org.bukkit.event.player.PlayerGameModeChangeEvent.Cause.HARDCORE_DEATH, null); // Paper - Expand PlayerGameModeChangeEvent
                      }
                  }

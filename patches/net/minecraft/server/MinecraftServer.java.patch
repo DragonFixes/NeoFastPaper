@@ -455,7 +455,7 @@
          if (profiledDuration != null) {
              profiledDuration.finish(true);
          }
-@@ -410,33 +_,157 @@
+@@ -410,33 +_,158 @@
          }
      }
  
@@ -463,6 +463,7 @@
 +    protected void initPostWorld() {
 +        // Paper start - Configurable player collision; Handle collideRule team for player collision toggle
 +        YouerPlugin.init(); // Youer init mohist plugins
++        com.mohistmc.youer.feature.Hardcore.syncDimensions(this); // Youer - one hardcore value across the main dimensions
 +        final ServerScoreboard scoreboard = this.getScoreboard();
 +        final java.util.Collection<String> toRemove = scoreboard.getPlayerTeams().stream().filter(team -> team.getName().startsWith("collideRule_")).map(net.minecraft.world.scores.PlayerTeam::getName).collect(java.util.stream.Collectors.toList());
 +        for (String teamName : toRemove) {
