@@ -6,6 +6,7 @@ import com.mohistmc.youer.commands.DumpCommand;
 import com.mohistmc.youer.commands.InfoCommand;
 import com.mohistmc.youer.commands.ItemsCommand;
 import com.mohistmc.youer.commands.PermissionCommand;
+import com.mohistmc.youer.commands.SetHardcoreCommand;
 import com.mohistmc.youer.commands.ShowsCommand;
 import com.mohistmc.youer.commands.YouerCommand;
 import com.mohistmc.youer.feature.InfinitePower;
@@ -172,6 +173,7 @@ public class YouerConfig {
         commands.put("bans", new BansCommand("bans"));
         commands.put("shows", new ShowsCommand("shows"));
         commands.put("infos", new InfoCommand("infos"));
+        commands.put("sethardcore", new SetHardcoreCommand("sethardcore"));
         EntityLimitsConfig.init();
         YouerPlugin.registerCommands(commands);
 
