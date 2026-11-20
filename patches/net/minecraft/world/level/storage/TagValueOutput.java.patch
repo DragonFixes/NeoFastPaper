@@ -1,9 +1,43 @@
 --- a/net/minecraft/world/level/storage/TagValueOutput.java
 +++ b/net/minecraft/world/level/storage/TagValueOutput.java
-@@ -24,6 +_,23 @@
-         this.output = output;
-     }
+@@ -17,12 +_,55 @@
+     private final ProblemReporter problemReporter;
+     private final DynamicOps<Tag> ops;
+     private final CompoundTag output;
++    // Youer start - top-level key filter for nbt selectors
++    // When set, top-level fields whose name is not in this set are dropped before they are encoded. Child outputs
++    // are never filtered: a kept field is always written in full.
++    private final java.util.@Nullable Set<String> keyFilter;
++    // Youer end - top-level key filter for nbt selectors
  
+     private TagValueOutput(ProblemReporter problemReporter, DynamicOps<Tag> ops, CompoundTag output) {
++        this(problemReporter, ops, output, null); // Youer - top-level key filter for nbt selectors
++    }
++
++    // Youer start - top-level key filter for nbt selectors
++    private TagValueOutput(ProblemReporter problemReporter, DynamicOps<Tag> ops, CompoundTag output, java.util.@Nullable Set<String> keyFilter) {
+         this.problemReporter = problemReporter;
+         this.ops = ops;
+         this.output = output;
+-    }
++        this.keyFilter = keyFilter;
++    }
++
++    /**
++     * An output that writes only the top-level fields named in {@code keys}, each in full, and skips encoding the
++     * rest. Matching against a partial tag with {@link net.minecraft.nbt.NbtUtils#compareNbt} reads only the keys the
++     * partial tag has, so the result of the match is the same as against a full save, without encoding fields such as
++     * a player's recipe book that the match never looks at.
++     */
++    public static TagValueOutput createFilteredWithContext(ProblemReporter problemReporter, HolderLookup.Provider provider, java.util.Set<String> keys) {
++        return new TagValueOutput(problemReporter, provider.createSerializationContext(NbtOps.INSTANCE), new CompoundTag(), keys);
++    }
++
++    private boolean skips(String name) {
++        return this.keyFilter != null && !this.keyFilter.contains(name);
++    }
++    // Youer end - top-level key filter for nbt selectors
++
 +    // Paper start - utility methods
 +    public static TagValueOutput createWrappingGlobal(
 +            final ProblemReporter problemReporter,
@@ -20,22 +54,224 @@
 +        return new TagValueOutput(problemReporter, lookup.createSerializationContext(NbtOps.INSTANCE), output);
 +    }
 +    // Paper end - utility methods
-+
+ 
      public static TagValueOutput createWithContext(ProblemReporter problemReporter, HolderLookup.Provider provider) {
          return new TagValueOutput(problemReporter, provider.createSerializationContext(NbtOps.INSTANCE), new CompoundTag());
+@@ -34,6 +_,7 @@
+ 
+     @Override
+     public <T> void store(String name, Codec<T> codec, T value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         switch (codec.encodeStart(this.ops, value)) {
+             case Success<Tag> success:
+                 this.output.put(name, success.value());
+@@ -69,48 +_,65 @@
+         }
      }
-@@ -66,6 +_,14 @@
-                 break;
-             default:
-                 throw new MatchException(null, null);
-+        }
-+    }
-+
+ 
 +    /// Neo: copy the contents of the given tag into this output
 +    @Override
 +    public void store(CompoundTag tag) {
 +        for (var entry : tag.entrySet()) {
 +            this.output.put(entry.getKey(), entry.getValue());
-         }
++        }
++    }
++
+     @Override
+     public void putBoolean(String name, boolean value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putBoolean(name, value);
      }
  
+     @Override
+     public void putByte(String name, byte value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putByte(name, value);
+     }
+ 
+     @Override
+     public void putShort(String name, short value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putShort(name, value);
+     }
+ 
+     @Override
+     public void putInt(String name, int value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putInt(name, value);
+     }
+ 
+     @Override
+     public void putLong(String name, long value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putLong(name, value);
+     }
+ 
+     @Override
+     public void putFloat(String name, float value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putFloat(name, value);
+     }
+ 
+     @Override
+     public void putDouble(String name, double value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putDouble(name, value);
+     }
+ 
+     @Override
+     public void putString(String name, String value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putString(name, value);
+     }
+ 
+     @Override
+     public void putIntArray(String name, int[] value) {
++        if (this.skips(name)) return; // Youer - top-level key filter for nbt selectors
+         this.output.putIntArray(name, value);
+     }
+ 
+@@ -120,6 +_,7 @@
+ 
+     @Override
+     public ValueOutput child(String name) {
++        if (this.skips(name)) return Discarding.INSTANCE; // Youer - top-level key filter for nbt selectors
+         CompoundTag childTag = new CompoundTag();
+         this.output.put(name, childTag);
+         return new TagValueOutput(this.reporterForChild(name), this.ops, childTag);
+@@ -127,6 +_,7 @@
+ 
+     @Override
+     public ValueOutput.ValueOutputList childrenList(String name) {
++        if (this.skips(name)) return Discarding.LIST; // Youer - top-level key filter for nbt selectors
+         ListTag childList = new ListTag();
+         this.output.put(name, childList);
+         return new TagValueOutput.ListWrapper(name, this.problemReporter, this.ops, childList);
+@@ -134,6 +_,7 @@
+ 
+     @Override
+     public <T> ValueOutput.TypedOutputList<T> list(String name, Codec<T> codec) {
++        if (this.skips(name)) return Discarding.typedList(); // Youer - top-level key filter for nbt selectors
+         ListTag childList = new ListTag();
+         this.output.put(name, childList);
+         return new TagValueOutput.TypedListWrapper<>(this.problemReporter, name, this.ops, codec, childList);
+@@ -173,6 +_,119 @@
+             return "Failed to merge value '" + this.value + "' to an object: " + this.error.message();
+         }
+     }
++
++    // Youer start - top-level key filter for nbt selectors
++    /** Accepts and drops every write; stands in for a field a filtered output does not keep. */
++    private static final class Discarding implements ValueOutput {
++        private static final Discarding INSTANCE = new Discarding();
++        private static final ValueOutput.ValueOutputList LIST = new ValueOutput.ValueOutputList() {
++            @Override
++            public ValueOutput addChild() {
++                return INSTANCE;
++            }
++
++            @Override
++            public void discardLast() {
++            }
++
++            @Override
++            public boolean isEmpty() {
++                return true;
++            }
++        };
++        private static final ValueOutput.TypedOutputList<?> TYPED_LIST = new ValueOutput.TypedOutputList<Object>() {
++            @Override
++            public void add(Object value) {
++            }
++
++            @Override
++            public boolean isEmpty() {
++                return true;
++            }
++        };
++
++        @SuppressWarnings("unchecked")
++        private static <T> ValueOutput.TypedOutputList<T> typedList() {
++            return (ValueOutput.TypedOutputList<T>) TYPED_LIST;
++        }
++
++        @Override
++        public <T> void store(String name, Codec<T> codec, T value) {
++        }
++
++        @Override
++        public <T> void storeNullable(String name, Codec<T> codec, @Nullable T value) {
++        }
++
++        @Override
++        public <T> void store(MapCodec<T> codec, T value) {
++        }
++
++        @Override
++        public void store(CompoundTag tag) {
++        }
++
++        @Override
++        public void putBoolean(String name, boolean value) {
++        }
++
++        @Override
++        public void putByte(String name, byte value) {
++        }
++
++        @Override
++        public void putShort(String name, short value) {
++        }
++
++        @Override
++        public void putInt(String name, int value) {
++        }
++
++        @Override
++        public void putLong(String name, long value) {
++        }
++
++        @Override
++        public void putFloat(String name, float value) {
++        }
++
++        @Override
++        public void putDouble(String name, double value) {
++        }
++
++        @Override
++        public void putString(String name, String value) {
++        }
++
++        @Override
++        public void putIntArray(String name, int[] value) {
++        }
++
++        @Override
++        public ValueOutput child(String name) {
++            return this;
++        }
++
++        @Override
++        public ValueOutput.ValueOutputList childrenList(String name) {
++            return LIST;
++        }
++
++        @Override
++        public <T> ValueOutput.TypedOutputList<T> list(String name, Codec<T> codec) {
++            return typedList();
++        }
++
++        @Override
++        public void discard(String name) {
++        }
++
++        @Override
++        public boolean isEmpty() {
++            return true;
++        }
++    }
++    // Youer end - top-level key filter for nbt selectors
+ 
+     private static class ListWrapper implements ValueOutput.ValueOutputList {
+         private final String fieldName;

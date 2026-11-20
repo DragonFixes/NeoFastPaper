@@ -1,0 +1,12 @@
+--- a/net/minecraft/commands/arguments/selector/options/EntitySelectorOptions.java
++++ b/net/minecraft/commands/arguments/selector/options/EntitySelectorOptions.java
+@@ -326,7 +_,8 @@
+                 CompoundTag tag = TagParser.parseCompoundAsArgument(parser.getReader());
+                 parser.addPredicate(e -> {
+                     try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(e.problemPath(), LOGGER)) {
+-                        TagValueOutput output = TagValueOutput.createWithContext(reporter, e.registryAccess());
++                        // Youer - encode only the top-level keys the tag compares; locals stay (reporter, output) for mods capturing them at compareNbt
++                        TagValueOutput output = TagValueOutput.createFilteredWithContext(reporter, e.registryAccess(), tag.keySet());
+                         e.saveWithoutId(output);
+                         if (e instanceof ServerPlayer player) {
+                             ItemStack selected = player.getInventory().getSelectedItem();
