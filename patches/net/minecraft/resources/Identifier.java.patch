@@ -9,14 +9,19 @@
      public static final Codec<Identifier> CODEC = Codec.STRING.<Identifier>comapFlatMap(Identifier::read, Identifier::toString).stable();
      public static final StreamCodec<ByteBuf, Identifier> STREAM_CODEC = ByteBufCodecs.STRING_UTF8.map(Identifier::parse, Identifier::toString);
      public static final SimpleCommandExceptionType ERROR_INVALID = new SimpleCommandExceptionType(Component.translatable("argument.id.invalid"));
-@@ -23,12 +_,33 @@
+@@ -23,12 +_,38 @@
      public static final String DEFAULT_NAMESPACE = "minecraft";
      public static final String REALMS_NAMESPACE = "realms";
      public static final String ALLOWED_NAMESPACE_CHARACTERS = "[a-z0-9_.-]";
 +    public static final String PAPER_NAMESPACE = "paper"; // Paper
      private final String namespace;
      private final String path;
- 
++    // Leaf start - Cache identifier toString and hash
++    // Filled lazily rather than in the constructor, so instances built without it (Gson, reflection) stay consistent.
++    private transient String identifierStr;
++    private transient int hash;
++    // Leaf end - Cache identifier toString and hash
++
 +    // Paper start - optimise TypedInstance
 +    private static final com.google.common.collect.Interner<Identifier> IDENTIFIER_INTERNER = com.google.common.collect.Interners.newWeakInterner();
 +    private static final com.google.common.collect.Interner<String> STRING_INTERNER = com.google.common.collect.Interners.newWeakInterner();
@@ -29,7 +34,7 @@
 +        return IDENTIFIER_INTERNER.intern(new Identifier(namespace, path));
 +    }
 +    // Paper end - optimise TypedInstance
-+
+ 
      private Identifier(String namespace, String path) {
          assert isValidNamespace(namespace);
          assert isValidPath(path);
@@ -43,19 +48,44 @@
          this.namespace = namespace;
          this.path = path;
      }
-@@ -140,6 +_,12 @@
-         return 31 * this.namespace.hashCode() + this.path.hashCode();
+@@ -123,7 +_,14 @@
+ 
+     @Override
+     public String toString() {
+-        return this.namespace + ":" + this.path;
++        // Leaf start - Cache identifier toString and hash
++        String identifierStr = this.identifierStr;
++        if (identifierStr == null) {
++            identifierStr = this.namespace + ":" + this.path;
++            this.identifierStr = identifierStr;
++        }
++        return identifierStr;
++        // Leaf end - Cache identifier toString and hash
      }
  
+     @Override
+@@ -137,7 +_,20 @@
+ 
+     @Override
+     public int hashCode() {
+-        return 31 * this.namespace.hashCode() + this.path.hashCode();
++        // Leaf start - Cache identifier toString and hash
++        int hash = this.hash;
++        if (hash == 0) {
++            hash = 31 * this.namespace.hashCode() + this.path.hashCode();
++            this.hash = hash;
++        }
++        return hash;
++        // Leaf end - Cache identifier toString and hash
++    }
++
 +    /// Neo: Normal compare sorts by path first, this compares namespace first.
 +    public int compareNamespaced(Identifier o) {
 +        int ret = this.namespace.compareTo(o.namespace);
 +        return ret != 0 ? ret : this.path.compareTo(o.path);
-+    }
-+
+     }
+ 
      public int compareTo(Identifier o) {
-         int result = this.path.compareTo(o.path);
-         if (result == 0) {
 @@ -253,7 +_,7 @@
  
      private static String assertValidNamespace(String namespace, String path) {
