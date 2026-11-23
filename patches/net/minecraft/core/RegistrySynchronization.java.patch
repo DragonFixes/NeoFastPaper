@@ -1,0 +1,15 @@
+--- a/net/minecraft/core/RegistrySynchronization.java
++++ b/net/minecraft/core/RegistrySynchronization.java
+@@ -48,7 +_,11 @@
+                     registry.listElements()
+                         .forEach(
+                             element -> {
+-                                boolean canSkipContents = registry.registrationInfo(element.key())
++                                // Youer - paper: entries ship inside the server's neoforge pack, which a
++                                // NeoForge client also knows by name but whose copy lacks them, so their
++                                // contents always go over the wire.
++                                boolean canSkipContents = !Identifier.PAPER_NAMESPACE.equals(element.key().identifier().getNamespace())
++                                    && registry.registrationInfo(element.key())
+                                     .flatMap(RegistrationInfo::knownPackInfo)
+                                     .filter(clientKnownPacks::contains)
+                                     .isPresent();
