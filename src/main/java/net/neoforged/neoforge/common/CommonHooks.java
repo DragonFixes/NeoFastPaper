@@ -448,9 +448,13 @@ public class CommonHooks {
 
     @Nullable
     public static ItemEntity onPlayerTossEvent(Player player, ItemStack item, boolean thrownFromHand, Prediction prediction) {
-        player.captureDrops(Lists.newArrayList());
+        // Youer start - keep an outer capture alive. CraftBukkit drops a dying player's items
+        // through Player#drop while LivingDropsEvent is capturing them; the tossed entity joins
+        // that capture instead of entering the world.
+        java.util.Collection<ItemEntity> outerCapture = player.captureDrops(Lists.newArrayList());
         ItemEntity ret = player.dropWithoutEvent(item, thrownFromHand, prediction);
-        player.captureDrops(null);
+        player.captureDrops(outerCapture);
+        // Youer end
 
         if (ret == null) {
             return null;
@@ -462,6 +466,7 @@ public class CommonHooks {
         }
 
         if (!player.level().isClientSide()) {
+            if (outerCapture != null) outerCapture.add(event.getEntity()); else // Youer
             player.level().addFreshEntity(event.getEntity());
         }
         return event.getEntity();

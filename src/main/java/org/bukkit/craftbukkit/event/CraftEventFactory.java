@@ -1046,7 +1046,22 @@ public class CraftEventFactory {
         victim.expToDrop = event.getDroppedExp();
         victim.newExp = event.getNewExp();
 
-        dropAllItems(drops, item -> victim.drop(item, false, Prediction.PREDICTED, true, true, null));
+        // Youer start - NeoForge's LivingDropsEvent. ServerPlayer#die never reaches
+        // LivingEntity#dropAllDeathLoot, so the drops are captured here and handed to the event;
+        // grave and corpse mods take the items by clearing the collection or cancelling it.
+        java.util.Collection<net.minecraft.world.entity.item.ItemEntity> previousCapture = victim.captureDrops(new ArrayList<>());
+        java.util.Collection<net.minecraft.world.entity.item.ItemEntity> captured;
+        try {
+            dropAllItems(drops, item -> victim.drop(item, false, Prediction.PREDICTED, true, true, null));
+        } finally {
+            captured = victim.captureDrops(previousCapture);
+        }
+        if (!net.neoforged.neoforge.common.CommonHooks.onLivingDrops(victim, damageSource, captured, victim.lastHurtByPlayerMemoryTime > 0)) {
+            for (net.minecraft.world.entity.item.ItemEntity itemEntity : captured) {
+                if (previousCapture != null) previousCapture.add(itemEntity); else victim.level().addFreshEntity(itemEntity);
+            }
+        }
+        // Youer end
 
         return event;
     }
