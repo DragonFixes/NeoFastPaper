@@ -44,7 +44,13 @@ because name-only mixin selectors match the first one. Check the result with
 
 ## Testing
 
-Test every change on the test modpack. Booting to `Done` is not enough.
+**Do not test changes manually unless the user asks for a test in that
+request.** No test-server boots, console checks or test players by default:
+after a change, regenerate the patches, build the jar, commit, and stop. Say
+the change is untested and offer to test it. The steps below apply only when
+a test is asked for.
+
+When asked, test on the test modpack. Booting to `Done` is not enough.
 
 1. Copy `mods` and `config` from the CurseForge instance
    `{USERPROFILE}\curseforge\minecraft\Instances\M+E 4Ever (NF) (SRV) (T)`
