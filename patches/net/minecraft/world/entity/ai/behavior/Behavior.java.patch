@@ -8,7 +8,7 @@
  
      public Behavior(Map<MemoryModuleType<?>, MemoryStatus> entryCondition) {
          this(entryCondition, 60);
-@@ -28,6 +_,14 @@
+@@ -28,6 +_,29 @@
          this.minDuration = minDuration;
          this.maxDuration = maxDuration;
          this.entryCondition = entryCondition;
@@ -20,6 +20,21 @@
 +        }
 +        this.configKey = key.toLowerCase(java.util.Locale.ROOT);
 +        // Paper end - configurable behavior tick rate and timings
++        // Youer start - flat memory check: an ImmutableMap never changes, so its entries are copied once, in its own order
++        if (entryCondition instanceof com.google.common.collect.ImmutableMap<MemoryModuleType<?>, MemoryStatus> immutable) {
++            this.youer$memoryTypes = new MemoryModuleType<?>[immutable.size()];
++            this.youer$memoryStatuses = new MemoryStatus[immutable.size()];
++            int i = 0;
++            for (final Entry<MemoryModuleType<?>, MemoryStatus> entry : immutable.entrySet()) {
++                this.youer$memoryTypes[i] = entry.getKey();
++                this.youer$memoryStatuses[i] = entry.getValue();
++                i++;
++            }
++        } else {
++            this.youer$memoryTypes = null;
++            this.youer$memoryStatuses = null;
++        }
++        // Youer end - flat memory check
      }
  
      @Override
@@ -28,7 +43,7 @@
      @Override
      public final boolean tryStart(ServerLevel level, E body, long timestamp) {
 +        // Paper start - configurable behavior tick rate and timings
-+        int tickRate = java.util.Objects.requireNonNullElse(level.paperConfig().tickRates.behavior.get(body.getType(), this.configKey), -1);
++        int tickRate = com.mohistmc.youer.perf.YouerPerf.behaviorRateCache ? this.youer$tickRate(level, body) : java.util.Objects.requireNonNullElse(level.paperConfig().tickRates.behavior.get(body.getType(), this.configKey), -1); // Youer - behaviour tick-rate cache
 +        if (tickRate > -1 && timestamp < this.endTimestamp + tickRate) {
 +            return false;
 +        }
@@ -36,3 +51,58 @@
          if (this.hasRequiredMemories(body) && this.checkExtraStartConditions(level, body)) {
              this.status = Behavior.Status.RUNNING;
              int duration = this.minDuration + level.getRandom().nextInt(this.maxDuration + 1 - this.minDuration);
+@@ -95,6 +_,19 @@
+     }
+ 
+     protected boolean hasRequiredMemories(E body) {
++        // Youer start - flat memory check: the same checks in the same order; checkMemory has no side effects
++        final MemoryModuleType<?>[] types = this.youer$memoryTypes;
++        if (types != null && com.mohistmc.youer.perf.YouerPerf.behaviorFlatMemoryCheck) {
++            final MemoryStatus[] statuses = this.youer$memoryStatuses;
++            final net.minecraft.world.entity.ai.Brain<?> brain = body.getBrain();
++            for (int i = 0; i < types.length; i++) {
++                if (!brain.checkMemory(types[i], statuses[i])) {
++                    return false;
++                }
++            }
++            return true;
++        }
++        // Youer end - flat memory check
+         for (Entry<MemoryModuleType<?>, MemoryStatus> entry : this.entryCondition.entrySet()) {
+             MemoryModuleType<?> memoryType = entry.getKey();
+             MemoryStatus requiredStatus = entry.getValue();
+@@ -105,6 +_,34 @@
+ 
+         return true;
+     }
++
++    // Youer start - flat memory check
++    private final MemoryModuleType<?> @org.jspecify.annotations.Nullable [] youer$memoryTypes;
++    private final MemoryStatus @org.jspecify.annotations.Nullable [] youer$memoryStatuses;
++    // Youer end - flat memory check
++
++    // Youer start - behaviour tick-rate cache
++    /**
++     * Paper's tick-rate value for this behaviour's key, resolved for one (table, entity type) pair. A config reload
++     * deserialises a new table, so the table's identity tells when the answer may have changed. One immutable holder
++     * in one field keeps the three values consistent for any thread that reads it.
++     */
++    private record YouerRate(com.google.common.collect.Table<?, ?, ?> table, net.minecraft.world.entity.EntityType<?> type, int rate) {
++    }
++
++    private @org.jspecify.annotations.Nullable YouerRate youer$rate;
++
++    private int youer$tickRate(final ServerLevel level, final E body) {
++        final com.google.common.collect.Table<net.minecraft.world.entity.EntityType<?>, String, Integer> table = level.paperConfig().tickRates.behavior;
++        final net.minecraft.world.entity.EntityType<?> type = body.getType();
++        YouerRate cached = this.youer$rate;
++        if (cached == null || cached.table() != table || cached.type() != type) {
++            cached = new YouerRate(table, type, java.util.Objects.requireNonNullElse(table.get(type, this.configKey), -1));
++            this.youer$rate = cached;
++        }
++        return cached.rate();
++    }
++    // Youer end - behaviour tick-rate cache
+ 
+     public enum Status {
+         STOPPED,

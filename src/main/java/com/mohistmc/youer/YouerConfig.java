@@ -13,6 +13,7 @@ import com.mohistmc.youer.feature.InfinitePower;
 import com.mohistmc.youer.feature.YouerPlugin;
 import com.mohistmc.youer.feature.ban.BansCommand;
 import com.mohistmc.youer.feature.entitylimits.EntityLimitsConfig;
+import com.mohistmc.youer.perf.YouerPerf;
 import com.mohistmc.youer.util.I18n;
 import com.mohistmc.youer.util.YamlUtils;
 import gg.pufferfish.pufferfish.simd.SIMDDetection;
@@ -352,6 +353,17 @@ public class YouerConfig {
         native_region_deflate = getBoolean("performance.native_region_deflate", true);
         native_region_deflate_level = getInt("performance.native_region_deflate_level", 6);
         com.mohistmc.youer.compression.NativeDeflate.configure(native_region_deflate, native_region_deflate_level);
+        // Gameplay-identical fast paths: each reaches the vanilla answer with less work; false runs the original code
+        YouerPerf.insideBlockSkipEmptyFlush = getBoolean("performance.inside_block_skip_empty_flush", true);
+        YouerPerf.lookInteractTypeFirst = getBoolean("performance.look_interact_type_first", true);
+        YouerPerf.spawnLazyBiome = getBoolean("performance.spawn_lazy_biome", true);
+        YouerPerf.spawnCostSkip = getBoolean("performance.spawn_cost_skip", true);
+        YouerPerf.allyFastPath = getBoolean("performance.ally_fast_path", true);
+        YouerPerf.noiseBiomeFullChunk = getBoolean("performance.noise_biome_full_chunk", true);
+        YouerPerf.sensorSort = getBoolean("performance.sensor_sort", true);
+        YouerPerf.behaviorRateCache = getBoolean("performance.behavior_rate_cache", true);
+        YouerPerf.behaviorFlatMemoryCheck = getBoolean("performance.behavior_flat_memory_check", true);
+        YouerPerf.gateIndexLoop = getBoolean("performance.gate_index_loop", true);
 
         player_modlist_blacklist_enable = getBoolean("player_modlist_blacklist.enable", false);
         player_modlist_blacklist_use_real_feedback = getBoolean("player_modlist_blacklist.use_real_feedback", false);

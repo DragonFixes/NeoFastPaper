@@ -1,0 +1,11 @@
+--- a/net/minecraft/world/entity/ai/behavior/SetLookAndInteract.java
++++ b/net/minecraft/world/entity/ai/behavior/SetLookAndInteract.java
+@@ -20,7 +_,7 @@
+                     i,
+                     (lookTarget, interactionTarget, nearestEntities) -> (level, body, timestamp) -> {
+                         Optional<LivingEntity> closest = i.<NearestVisibleLivingEntities>get(nearestEntities)
+-                            .findClosest(e -> e.distanceToSqr(body) <= interactionRangeSqr && e.is(type));
++                            .findClosest(com.mohistmc.youer.perf.YouerPerf.lookInteractTypeFirst ? e -> e.is(type) && e.distanceToSqr(body) <= interactionRangeSqr : e -> e.distanceToSqr(body) <= interactionRangeSqr && e.is(type)); // Youer - look-and-interact type first: both checks are pure, so the cheap type match goes first
+                         if (closest.isEmpty()) {
+                             return false;
+                         }

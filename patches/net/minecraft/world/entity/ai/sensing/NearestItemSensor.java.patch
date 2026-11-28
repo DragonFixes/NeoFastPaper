@@ -1,11 +1,12 @@
 --- a/net/minecraft/world/entity/ai/sensing/NearestItemSensor.java
 +++ b/net/minecraft/world/entity/ai/sensing/NearestItemSensor.java
-@@ -23,13 +_,17 @@
+@@ -23,13 +_,18 @@
  
      protected void doTick(ServerLevel level, Mob body) {
          Brain<?> brain = body.getBrain();
 -        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(32.0, 16.0, 32.0), item -> true);
 +        List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, body.getBoundingBox().inflate(32.0, 16.0, 32.0), item -> item.closerThan(body, MAX_DISTANCE_TO_WANTED_ITEM) && body.wantsToPickUp(level, item.getItem())); // Paper - Perf: Move predicate into getEntities
++        if (com.mohistmc.youer.perf.YouerPerf.sensorSort) com.mohistmc.youer.perf.SensorSort.byDistance(items, body); else // Youer - sensor sort: same order, each distance computed once
          items.sort(Comparator.comparingDouble(body::distanceToSqr));
 -        Optional<ItemEntity> nearestVisibleLovedItem = items.stream()
 -            .filter(itemEntity -> body.wantsToPickUp(level, itemEntity.getItem()))

@@ -18,11 +18,27 @@
              return true;
          } else {
              return false;
-@@ -78,7 +_,13 @@
+@@ -78,7 +_,29 @@
  
      @Override
      public final void tickOrStop(ServerLevel level, E body, long timestamp) {
 -        this.behaviors.stream().filter(goal -> goal.getStatus() == Behavior.Status.RUNNING).forEach(goal -> goal.tickOrStop(level, body, timestamp));
++        // Youer start - gate index loop: the same children in the same order, read straight from the entry list
++        // instead of through a transforming iterator and a stream; "none running" is still checked after all ticked
++        if (com.mohistmc.youer.perf.YouerPerf.gateIndexLoop) {
++            final List<ShufflingList.WeightedEntry<BehaviorControl<? super E>>> entries = this.behaviors.entries;
++            for (int i = 0; i < entries.size(); i++) {
++                final BehaviorControl<? super E> behavior = entries.get(i).getData();
++                if (behavior.getStatus() == Behavior.Status.RUNNING) {
++                    behavior.tickOrStop(level, body, timestamp);
++                }
++            }
++            if (!youer$anyRunning(entries)) {
++                this.doStop(level, body, timestamp);
++            }
++            return;
++        }
++        // Youer end - gate index loop
 +        // Paper start - Perf: Remove streams from hot code
 +        for (final BehaviorControl<? super E> behavior : this.behaviors) {
 +            if (behavior.getStatus() == Behavior.Status.RUNNING) {
@@ -33,12 +49,24 @@
          if (this.behaviors.stream().noneMatch(g -> g.getStatus() == Behavior.Status.RUNNING)) {
              this.doStop(level, body, timestamp);
          }
-@@ -87,8 +_,16 @@
+@@ -87,9 +_,39 @@
      @Override
      public final void doStop(ServerLevel level, E body, long timestamp) {
          this.status = Behavior.Status.STOPPED;
 -        this.behaviors.stream().filter(goal -> goal.getStatus() == Behavior.Status.RUNNING).forEach(goal -> goal.doStop(level, body, timestamp));
 -        this.exitErasedMemories.forEach(body.getBrain()::eraseMemory);
+-    }
++        // Youer start - gate index loop
++        if (com.mohistmc.youer.perf.YouerPerf.gateIndexLoop) {
++            final List<ShufflingList.WeightedEntry<BehaviorControl<? super E>>> entries = this.behaviors.entries;
++            for (int i = 0; i < entries.size(); i++) {
++                final BehaviorControl<? super E> behavior = entries.get(i).getData();
++                if (behavior.getStatus() == Behavior.Status.RUNNING) {
++                    behavior.doStop(level, body, timestamp);
++                }
++            }
++        } else
++        // Youer end - gate index loop
 +        // Paper start - Perf: Remove streams from hot code
 +        for (final BehaviorControl<? super E> behavior : this.behaviors) {
 +            if (behavior.getStatus() == Behavior.Status.RUNNING) {
@@ -49,10 +77,22 @@
 +            body.getBrain().eraseMemory(exitErasedMemory);
 +        }
 +        // Paper end - Perf: Remove streams from hot code
-     }
++    }
++
++    // Youer start - gate index loop
++    private static boolean youer$anyRunning(final List<? extends ShufflingList.WeightedEntry<? extends BehaviorControl<?>>> entries) {
++        for (int i = 0; i < entries.size(); i++) {
++            if (entries.get(i).getData().getStatus() == Behavior.Status.RUNNING) {
++                return true;
++            }
++        }
++        return false;
++    }
++    // Youer end - gate index loop
  
      @Override
-@@ -118,20 +_,36 @@
+     public String debugString() {
+@@ -118,20 +_,60 @@
  
      public enum RunningPolicy {
          RUN_ONE {
@@ -63,6 +103,18 @@
 +            public <E extends LivingEntity> void apply(
 +                    final ShufflingList<BehaviorControl<? super E>> behaviors, final ServerLevel level, final E body, final long timestamp
 +            ) {
++                // Youer start - gate index loop
++                if (com.mohistmc.youer.perf.YouerPerf.gateIndexLoop) {
++                    final List<ShufflingList.WeightedEntry<BehaviorControl<? super E>>> entries = behaviors.entries;
++                    for (int i = 0; i < entries.size(); i++) {
++                        final BehaviorControl<? super E> behavior = entries.get(i).getData();
++                        if (behavior.getStatus() == Behavior.Status.STOPPED && behavior.tryStart(level, body, timestamp)) {
++                            break;
++                        }
++                    }
++                    return;
++                }
++                // Youer end - gate index loop
 +                for (final BehaviorControl<? super E> behavior : behaviors) {
 +                    if (behavior.getStatus() == Behavior.Status.STOPPED && behavior.tryStart(level, body, timestamp)) {
 +                        break;
@@ -79,6 +131,18 @@
 +            public <E extends LivingEntity> void apply(
 +                    final ShufflingList<BehaviorControl<? super E>> behaviors, final ServerLevel level, final E body, final long timestamp
 +            ) {
++                // Youer start - gate index loop
++                if (com.mohistmc.youer.perf.YouerPerf.gateIndexLoop) {
++                    final List<ShufflingList.WeightedEntry<BehaviorControl<? super E>>> entries = behaviors.entries;
++                    for (int i = 0; i < entries.size(); i++) {
++                        final BehaviorControl<? super E> behavior = entries.get(i).getData();
++                        if (behavior.getStatus() == Behavior.Status.STOPPED) {
++                            behavior.tryStart(level, body, timestamp);
++                        }
++                    }
++                    return;
++                }
++                // Youer end - gate index loop
 +                for (final BehaviorControl<? super E> behavior : behaviors) {
 +                    if (behavior.getStatus() == Behavior.Status.STOPPED) {
 +                        behavior.tryStart(level, body, timestamp);
