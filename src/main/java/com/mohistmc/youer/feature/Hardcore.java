@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class Hardcore {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger("Youer");
+    private static final Logger LOGGER = LoggerFactory.getLogger("NeoFastPaper");
 
     private Hardcore() {
     }

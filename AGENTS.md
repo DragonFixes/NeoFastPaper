@@ -6,9 +6,9 @@
 > `{USER HOME}/.claude/CLAUDE.md` (e.g. `C:\Users\<user>\.claude\CLAUDE.md`).
 > Read it as well; rules there apply unless this file overrides them.
 
-# Youer (26.3 branch)
+# NeoFastPaper (26.3 branch)
 
-Youer is a NeoForge server with Paper, Purpur and CraftBukkit merged in. On
+NeoFastPaper (forked from Youer) is a NeoForge server with Paper, Purpur and CraftBukkit merged in. On
 this branch the Gradle project for the server is `:neoforge`
 (`projects/youer`), built with JDK 25.
 
@@ -24,12 +24,12 @@ the source there, then regenerate the patches, then build:
 
 Run `.\gradlew.bat setup` first on a fresh checkout. Commit the changed
 `patches/**` files, not `projects/youer/src`. The server jar lands in
-`projects/youer/build/libs/youer-26.3-<commit>-server.jar`. The `<commit>`
+`projects/youer/build/libs/neofastpaper-26.3-<commit>-server.jar`. The `<commit>`
 is the commit HEAD was on when Gradle configured, so it can look out of date.
 Pick the newest file by modification time.
 `youerJar` is finalized by `deployYouerJar`, which also copies that jar to
 `deploy\` at the repo root (git-ignored) and removes older
-`youer-*-server.jar` files there, so `deploy\` always holds just the newest
+`neofastpaper-*-server.jar` (and old `youer-*-server.jar`) files there, so `deploy\` always holds just the newest
 build.
 
 ## Bundled spark
@@ -46,7 +46,7 @@ The spark profiler shipped as `data/spark-paper.jar` (loaded by
 Most mod crashes come from a mixin whose target a Paper or CraftBukkit patch
 changed: a removed or renamed method, a changed signature, an anonymous class
 that got renumbered, a call moved into a lambda, or a field whose type changed.
-Fix these in Youer by putting back the vanilla shape. Route Paper's extra
+Fix these in NeoFastPaper by putting back the vanilla shape. Route Paper's extra
 state through a thread-local or a field, and declare the vanilla member first,
 because name-only mixin selectors match the first one. Check the result with
 `javap -c` on `projects/youer/build/classes` before booting.

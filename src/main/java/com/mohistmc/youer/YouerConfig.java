@@ -188,7 +188,7 @@ public class YouerConfig {
             Class.forName("org.sqlite.JDBC");
             Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (Throwable t) {
-            throw new RuntimeException("Error initializing Youer", t);
+            throw new RuntimeException("Error initializing NeoFastPaper", t);
         }
     }
 

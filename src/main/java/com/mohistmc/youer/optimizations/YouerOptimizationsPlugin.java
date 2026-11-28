@@ -34,7 +34,7 @@ import org.spongepowered.asm.service.MixinService;
  */
 public class YouerOptimizationsPlugin implements IMixinConfigPlugin {
 
-    private static final Logger LOGGER = LogManager.getLogger("Youer");
+    private static final Logger LOGGER = LogManager.getLogger("NeoFastPaper");
 
     /**
      * A class a group needs, with the fields ({@code name:descriptor}) and methods ({@code name descriptor}) its

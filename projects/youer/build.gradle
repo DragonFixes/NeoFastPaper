@@ -667,7 +667,7 @@ dependencies installerDeps
 task youerJar(type: Jar, dependsOn: [youerJar0, downloadMinecraftJar, project(':youerlauncher').tasks.jar]) {
     archiveClassifier = 'server'
     archiveExtension = 'jar'
-    archiveBaseName = 'youer'
+    archiveBaseName = 'neofastpaper'
     archiveVersion = minecraft_version + '-' + gradleutils.gitInfo.abbreviatedId
     destinationDirectory = file('build/libs')
 
@@ -676,9 +676,9 @@ task youerJar(type: Jar, dependsOn: [youerJar0, downloadMinecraftJar, project(':
                 'Premain-Class': 'com.mohistmc.launcher.youer.util.JarLoader',
                 'Launcher-Agent-Class': 'com.mohistmc.launcher.youer.util.JarLoader',
                 'Main-Class': 'com.mohistmc.launcher.youer.Main',
-                'Specification-Title'   : 'Youer',
+                'Specification-Title'   : 'NeoFastPaper',
                 'Specification-Vendor'  : 'MohistMC',
-                'Implementation-Title'  : 'Youer',
+                'Implementation-Title'  : 'NeoFastPaper',
                 'Implementation-Version': archiveVersion,
                 'Implementation-Vendor' : 'MohistMC'
         ])
@@ -730,7 +730,7 @@ task youerJar(type: Jar, dependsOn: [youerJar0, downloadMinecraftJar, project(':
     }
 }
 // The server jar youerJar builds is also copied to <root>/deploy. That folder holds only the newest one: older
-// youer-*-server.jar files there are removed first, since the commit in the file name changes between builds.
+// server jars there are removed first, since the commit in the file name changes between builds.
 def deployDir = rootProject.layout.projectDirectory.dir('deploy')
 
 task deployYouerJar(type: Copy) {
@@ -739,7 +739,7 @@ task deployYouerJar(type: Copy) {
     from(youerJar)
     into(deployDir)
     doFirst {
-        project.delete(fileTree(deployDir) { include 'youer-*-server.jar' })
+        project.delete(fileTree(deployDir) { include 'youer-*-server.jar', 'neofastpaper-*-server.jar' })
     }
 }
 
