@@ -1104,6 +1104,9 @@ public final class ChunkHolderManager {
     }
 
     public PoiChunk loadPoiChunk(final int chunkX, final int chunkZ) {
+        if (com.mohistmc.youer.perf.ParallelEntities.parallel && com.mohistmc.youer.perf.ParallelEntities.isWorker()) { // Youer - parallel entities: chunk holders are created on the main thread
+            return com.mohistmc.youer.perf.ParallelEntities.loadPoiChunkOnMain(this, chunkX, chunkZ);
+        }
         TickThread.ensureTickThread(this.world, chunkX, chunkZ, "Cannot create poi chunk off-main");
         PoiChunk ret;
 

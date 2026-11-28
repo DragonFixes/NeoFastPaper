@@ -416,7 +416,7 @@
              if (SharedConstants.DEBUG_UNLOCK_ALL_TRADES && data.level() < 5) {
                  this.increaseMerchantCareer(level);
              }
-@@ -817,6 +_,7 @@
+@@ -817,9 +_,11 @@
                  this.updateSpecialPrices(tradingPlayer);
              }
          }
@@ -424,15 +424,28 @@
      }
  
      public void gossip(ServerLevel level, Villager target, long timestamp) {
-@@ -844,6 +_,7 @@
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+         if ((timestamp < this.lastGossipTime || timestamp >= this.lastGossipTime + 1200L)
+             && (timestamp < target.lastGossipTime || timestamp >= target.lastGossipTime + 1200L)) {
+             int newGossip = this.gossips.transferFrom(target.gossips, this.random, 10);
+@@ -831,6 +_,7 @@
+                 this.updateSpecialPrices(tradingPlayer);
+             }
+         }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
+     private void maybeDecayGossip() {
+@@ -844,6 +_,8 @@
      }
  
      public void spawnGolemIfNeeded(ServerLevel level, long timestamp, int villagersNeededToAgree) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        if (level.purpurConfig.villagerSpawnIronGolemRadius > 0 && level.getEntitiesOfClass(net.minecraft.world.entity.animal.golem.IronGolem.class, getBoundingBox().inflate(level.purpurConfig.villagerSpawnIronGolemRadius)).size() > level.purpurConfig.villagerSpawnIronGolemLimit) return; // Purpur - Implement configurable search radius for villagers to spawn iron golems
          if (this.wantsToSpawnGolem(timestamp)) {
              AABB villagerSearchBox = this.getBoundingBox().inflate(10.0, 10.0, 10.0);
              List<Villager> nearbyVillagers = level.getEntitiesOfClass(Villager.class, villagerSearchBox);
-@@ -861,9 +_,11 @@
+@@ -861,13 +_,16 @@
                          8,
                          6,
                          SpawnUtil.Strategy.LEGACY_IRON_GOLEM,
@@ -446,3 +459,24 @@
                      nearbyVillagers.forEach(GolemSensor::golemDetected);
                  }
              }
+         }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
+     public boolean wantsToSpawnGolem(long timestamp) {
+@@ -876,6 +_,7 @@
+ 
+     @Override
+     public void onReputationEventFrom(ReputationEventType type, Entity source) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+         if (type == ReputationEventType.ZOMBIE_VILLAGER_CURED) {
+             this.gossips.add(source.getUUID(), GossipType.MAJOR_POSITIVE, 20);
+             this.gossips.add(source.getUUID(), GossipType.MINOR_POSITIVE, 25);
+@@ -891,6 +_,7 @@
+         if (tradingPlayer != null && tradingPlayer.getUUID().equals(source.getUUID())) {
+             this.updateSpecialPrices(tradingPlayer);
+         }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
+     @Override

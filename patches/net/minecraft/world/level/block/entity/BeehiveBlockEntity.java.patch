@@ -139,11 +139,12 @@
      public static int getHoneyLevel(BlockState blockState) {
          return blockState.getValue(BeehiveBlock.HONEY_LEVEL);
      }
-@@ -160,7 +_,17 @@
+@@ -160,7 +_,18 @@
      }
  
      public void addOccupant(Bee bee) {
 -        if (this.stored.size() < 3) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        if (this.stored.size() < this.maxBees) { // CraftBukkit
 +            // CraftBukkit start
 +            if (this.level != null) {
@@ -158,7 +159,7 @@
              bee.stopRiding();
              bee.ejectPassengers();
              bee.dropLeash();
-@@ -171,11 +_,21 @@
+@@ -171,19 +_,36 @@
                  }
  
                  BlockPos blockPos = this.getBlockPos();
@@ -181,8 +182,10 @@
 +            bee.discard(EntityRemoveEvent.Cause.ENTER_BLOCK); // CraftBukkit - add Bukkit remove cause
              super.setChanged();
          }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
      }
-@@ -184,6 +_,12 @@
+ 
+     public void storeBee(BeehiveBlockEntity.Occupant occupant) {
          this.stored.add(new BeehiveBlockEntity.BeeData(occupant));
      }
  

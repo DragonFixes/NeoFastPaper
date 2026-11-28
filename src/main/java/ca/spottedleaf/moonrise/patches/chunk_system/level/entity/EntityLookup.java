@@ -237,7 +237,11 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
 
     public void entityStatusChange(final Entity entity, final ChunkEntitySlices slices, final Visibility oldVisibility, final Visibility newVisibility, final boolean moved,
                                    final boolean created, final boolean destroyed) {
+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
         this.checkThread(entity, "Entity status change must only happen on the main thread");
+        if (parallel$held && moved && ((ChunkSystemEntity)entity).moonrise$getSectionX() == Integer.MIN_VALUE) {
+            return; // Youer - parallel entities: removed by another thread after its move; the removal already hid it
+        }
 
         if (((ChunkSystemEntity)entity).moonrise$isUpdatingSectionStatus()) {
             // recursive status update
@@ -332,6 +336,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
                 slices.stopPreventingStatusUpdates(false);
             }
         }
+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
     }
 
     public void chunkStatusChange(final int x, final int z, final FullChunkStatus newStatus) {
@@ -406,6 +411,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
     }
 
     protected boolean addEntity(final Entity entity, final boolean fromDisk, final boolean event) {
+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
         final BlockPos pos = entity.blockPosition();
         final int sectionX = pos.getX() >> 4;
         final int sectionY = Mth.clamp(pos.getY() >> 4, WorldUtil.getMinSection(this.world), WorldUtil.getMaxSection(this.world));
@@ -455,6 +461,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
         this.entityStatusChange(entity, slices, Visibility.HIDDEN, getEntityStatus(entity), false, !fromDisk, false);
 
         return true;
+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
     }
 
     public boolean canRemoveEntity(final Entity entity) {
@@ -469,6 +476,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
     }
 
     protected void removeEntity(final Entity entity) {
+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
         final int sectionX = ((ChunkSystemEntity)entity).moonrise$getSectionX();
         final int sectionY = ((ChunkSystemEntity)entity).moonrise$getSectionY();
         final int sectionZ = ((ChunkSystemEntity)entity).moonrise$getSectionZ();
@@ -516,6 +524,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
         if (slices != null && slices.isEmpty()) {
             this.onEmptySlices(sectionX, sectionZ);
         }
+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
     }
 
     protected ChunkEntitySlices moveEntity(final Entity entity) {
@@ -533,6 +542,18 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
         if (newSectionX == sectionX && newSectionY == sectionY && newSectionZ == sectionZ) {
             return null;
         }
+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+        // Youer start - parallel entities: the section fields were read before the lock; another thread may have
+        // removed the entity since (removal files it under Integer.MIN_VALUE) or moved it. Removed: nothing to move.
+        // Moved: redo the move from the current fields
+        if (parallel$held && ((ChunkSystemEntity)entity).moonrise$getSectionX() == Integer.MIN_VALUE) {
+            return null;
+        }
+        if (parallel$held && (((ChunkSystemEntity)entity).moonrise$getSectionX() != sectionX
+            || ((ChunkSystemEntity)entity).moonrise$getSectionY() != sectionY || ((ChunkSystemEntity)entity).moonrise$getSectionZ() != sectionZ)) {
+            return this.moveEntity(entity);
+        }
+        // Youer end - parallel entities
 
         // ensure the new section is owned by this tick thread
         this.checkThread(newSectionX, newSectionZ, "Cannot move entity off-main");
@@ -566,6 +587,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
         );
 
         return slices;
+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
     }
 
     public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate) {

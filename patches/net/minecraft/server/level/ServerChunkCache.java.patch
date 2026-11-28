@@ -31,7 +31,7 @@
      private static final int CACHE_SIZE = 4;
      private final long[] lastChunkPos = new long[4];
      private final @Nullable ChunkStatus[] lastChunkStatus = new ChunkStatus[4];
-@@ -75,6 +_,117 @@
+@@ -75,6 +_,120 @@
      private final Set<ChunkHolder> chunkHoldersToBroadcast = new ReferenceOpenHashSet<>();
      @VisibleForDebug
      private NaturalSpawner.@Nullable SpawnState lastSpawnState;
@@ -65,6 +65,9 @@
 +    }
 +
 +    private ChunkAccess syncLoad(final int chunkX, final int chunkZ, final ChunkStatus toStatus) {
++        if (com.mohistmc.youer.perf.ParallelEntities.parallel && com.mohistmc.youer.perf.ParallelEntities.isWorker()) { // Youer - parallel entities: the main thread drains the chunk queue
++            return com.mohistmc.youer.perf.ParallelEntities.syncLoadOnMain(this, chunkX, chunkZ, toStatus);
++        }
 +        final ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler chunkTaskScheduler = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getChunkTaskScheduler();
 +        final CompletableFuture<ChunkAccess> completable = new CompletableFuture<>();
 +        chunkTaskScheduler.scheduleChunkLoad(

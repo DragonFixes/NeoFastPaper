@@ -297,7 +297,7 @@
  
          ProfilerFiller profiler = Profiler.get();
          profiler.push("looting");
-@@ -465,12 +_,17 @@
+@@ -465,19 +_,34 @@
              && this.canPickUpLoot()
              && this.isAlive()
              && !this.dead
@@ -313,23 +313,26 @@
 +                        continue;
 +                    }
 +                    // Paper end - Item#canEntityPickup
++                    final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++                    if (!parallel$held || (!entity.isRemoved() && !entity.getItem().isEmpty())) // Youer - parallel entities: another mob may have taken it
                      this.pickUpItem(serverLevel, entity);
++                    } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
                  }
              }
-@@ -479,6 +_,13 @@
+         }
+ 
          profiler.pop();
      }
- 
++
 +    // Purpur start - Check mobGriefing Overrides
 +    @Nullable
 +    public Boolean checkEntityPickUpLootOverride() {
 +        return null;
 +    }
 +    // Purpur end - Check mobGriefing Overrides
-+
+ 
      protected EquipmentSlot sunProtectionSlot() {
          return EquipmentSlot.HEAD;
-     }
 @@ -492,22 +_,14 @@
                      sunBlocker.hurtAndBreak(this.random.nextInt(2), this, slot);
                  }
@@ -775,12 +778,21 @@
          }
  
          return result;
-@@ -1394,13 +_,25 @@
+@@ -1375,6 +_,7 @@
+ 
+     @Override
+     public boolean doHurtTarget(ServerLevel level, Entity target) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+         float dmg = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+         ItemStack weaponItem = this.getWeaponItem();
+         DamageSource damageSource = weaponItem.getDamageSource(this);
+@@ -1394,13 +_,26 @@
          }
  
          this.postPiercingAttack();
 +        if (target instanceof net.minecraft.server.level.ServerPlayer) this.ticksSinceLastInteraction = 0; // Purpur - Entity lifespan
          return wasHurt;
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
      }
  
 +    /// @deprecated Neo: use [#jumpInFluid] instead

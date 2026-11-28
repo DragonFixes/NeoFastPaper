@@ -4,7 +4,7 @@
          double followRange = body.getAttributeValue(Attributes.FOLLOW_RANGE);
          AABB boundingBox = body.getBoundingBox().inflate(followRange, followRange, followRange);
          List<LivingEntity> livingEntities = level.getEntitiesOfClass(LivingEntity.class, boundingBox, mob -> mob != body && mob.isAlive());
-+        if (com.mohistmc.youer.perf.YouerPerf.sensorSort) com.mohistmc.youer.perf.SensorSort.byDistance(livingEntities, body); else // Youer - sensor sort: same order, each distance computed once
++        if (com.mohistmc.youer.perf.YouerPerf.sensorSort || com.mohistmc.youer.perf.ParallelEntities.parallel) com.mohistmc.youer.perf.SensorSort.byDistance(livingEntities, body); else // Youer - sensor sort: same order, each distance computed once (parallel entities: others move while we sort)
          livingEntities.sort(Comparator.comparingDouble(body::distanceToSqr));
          Brain<?> brain = body.getBrain();
          brain.setMemory(MemoryModuleType.NEAREST_LIVING_ENTITIES, livingEntities);

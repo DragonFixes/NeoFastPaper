@@ -49,8 +49,26 @@ public final class ChunkEntitySlices {
 
     private final EntityCollectionBySection allEntities;
     private final EntityCollectionBySection hardCollidingEntities;
-    private final Reference2ObjectOpenHashMap<Class<? extends Entity>, EntityCollectionBySection> entitiesByClass;
-    private final Reference2ObjectOpenHashMap<EntityType<?>, EntityCollectionBySection> entitiesByType;
+    // Youer start - parallel entities: copy-on-write, searches on other threads may read while a key is added
+    private volatile Reference2ObjectOpenHashMap<Class<? extends Entity>, EntityCollectionBySection> entitiesByClass;
+    private volatile Reference2ObjectOpenHashMap<EntityType<?>, EntityCollectionBySection> entitiesByType;
+
+    private EntityCollectionBySection classCollection(final Class<? extends Entity> clazz) {
+        final boolean held = com.mohistmc.youer.perf.ParallelEntities.lock();
+        try {
+            EntityCollectionBySection collection = this.entitiesByClass.get(clazz);
+            if (collection == null) {
+                collection = this.initClass(clazz);
+                final Reference2ObjectOpenHashMap<Class<? extends Entity>, EntityCollectionBySection> copy = new Reference2ObjectOpenHashMap<>(this.entitiesByClass);
+                copy.put(clazz, collection);
+                this.entitiesByClass = copy;
+            }
+            return collection;
+        } finally {
+            com.mohistmc.youer.perf.ParallelEntities.unlock(held);
+        }
+    }
+    // Youer end - parallel entities
     private final EntityList entities = new EntityList();
 
     public FullChunkStatus status;
@@ -283,7 +301,9 @@ public final class ChunkEntitySlices {
         if (byType != null) {
             byType.addEntity(entity, sectionIndex);
         } else {
-            this.entitiesByType.put(entity.getType(), byType = new EntityCollectionBySection(this));
+            final Reference2ObjectOpenHashMap<EntityType<?>, EntityCollectionBySection> copy = new Reference2ObjectOpenHashMap<>(this.entitiesByType); // Youer - parallel entities: copy-on-write
+            copy.put(entity.getType(), byType = new EntityCollectionBySection(this)); // Youer - parallel entities
+            this.entitiesByType = copy; // Youer - parallel entities
             byType.addEntity(entity, sectionIndex);
         }
 
@@ -382,7 +402,7 @@ public final class ChunkEntitySlices {
         if (collection != null) {
             collection.getEntities(except, box, (List)into, (Predicate)predicate);
         } else {
-            this.entitiesByClass.put(clazz, collection = this.initClass(clazz));
+            collection = this.classCollection(clazz); // Youer - parallel entities
             collection.getEntities(except, box, (List)into, (Predicate)predicate);
         }
     }
@@ -393,7 +413,7 @@ public final class ChunkEntitySlices {
         if (collection != null) {
             return collection.getEntitiesLimited(except, box, (List)into, (Predicate)predicate, maxCount);
         } else {
-            this.entitiesByClass.put(clazz, collection = this.initClass(clazz));
+            collection = this.classCollection(clazz); // Youer - parallel entities
             return collection.getEntitiesLimited(except, box, (List)into, (Predicate)predicate, maxCount);
         }
     }
@@ -405,6 +425,7 @@ public final class ChunkEntitySlices {
 
         private E[] storage;
         private int size;
+        private int tombstones; // Youer - parallel entities: slots cleared during the parallel phase, compacted after it
 
         public BasicEntityList() {
             this(0);
@@ -415,7 +436,7 @@ public final class ChunkEntitySlices {
         }
 
         public boolean isEmpty() {
-            return this.size == 0;
+            return this.size - this.tombstones == 0; // Youer - parallel entities: cleared slots do not count
         }
 
         public int size() {
@@ -453,6 +474,25 @@ public final class ChunkEntitySlices {
         }
 
         public boolean remove(final E entity) {
+            // Youer start - parallel entities: during the parallel phase only clear the slot. Searches on other
+            // threads may be walking this array; shifting it in place would make them skip an entity (pairs not
+            // pushing apart, mobs clumping and cramming). The list is compacted, in order, right after the phase, so
+            // it ends up exactly as in-place removal would leave it. All removals run under ParallelEntities.LOCK.
+            if (com.mohistmc.youer.perf.ParallelEntities.parallel) {
+                final int idx = this.indexOf(entity);
+                if (idx == -1) {
+                    return false;
+                }
+                this.storage[idx] = null;
+                if (this.tombstones++ == 0) {
+                    com.mohistmc.youer.perf.ParallelEntities.compactAfterPhase(this::compact);
+                }
+                return true;
+            }
+            if (this.tombstones != 0) {
+                this.compact();
+            }
+            // Youer end - parallel entities
             final int idx = this.indexOf(entity);
             if (idx == -1) {
                 return false;
@@ -468,6 +508,27 @@ public final class ChunkEntitySlices {
 
             return true;
         }
+
+        // Youer start - parallel entities: drop the slots cleared during the parallel phase, keeping the order
+        private void compact() {
+            if (this.tombstones == 0) {
+                return;
+            }
+            final E[] storage = this.storage;
+            int to = 0;
+            for (int from = 0, len = this.size; from < len; ++from) {
+                final E entity = storage[from];
+                if (entity != null) {
+                    storage[to++] = entity;
+                }
+            }
+            for (int i = to; i < this.size; ++i) {
+                storage[i] = null;
+            }
+            this.size = to;
+            this.tombstones = 0;
+        }
+        // Youer end - parallel entities
 
         public boolean has(final E entity) {
             return this.indexOf(entity) != -1;

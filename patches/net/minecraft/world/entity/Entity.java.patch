@@ -1336,6 +1336,25 @@
                  double xa = entity.getX() - this.getX();
                  double za = entity.getZ() - this.getZ();
                  double dd = Mth.absMax(xa, za);
+@@ -1921,6 +_,18 @@
+                     za *= pow;
+                     xa *= 0.05F;
+                     za *= 0.05F;
++                    // Youer start - parallel entities: the other entity may be ticking on another thread and writing its
++                    // own motion; collect both halves and apply them after the phase, so none is lost
++                    if (com.mohistmc.youer.perf.ParallelEntities.parallel && com.mohistmc.youer.perf.ParallelEntities.deferPushes) {
++                        if (!this.isVehicle() && this.isPushable()) {
++                            com.mohistmc.youer.perf.ParallelEntities.deferPush(this, -xa, -za);
++                        }
++                        if (!entity.isVehicle() && entity.isPushable()) {
++                            com.mohistmc.youer.perf.ParallelEntities.deferPush(entity, xa, za);
++                        }
++                        return;
++                    }
++                    // Youer end - parallel entities
+                     if (!this.isVehicle() && this.isPushable()) {
+                         this.push(-xa, 0.0, -za);
+                     }
 @@ -1944,8 +_,24 @@
      }
  
@@ -2725,6 +2744,22 @@
      public double getFluidJumpThreshold() {
          return this.getEyeHeight() < 0.4 ? 0.0 : 0.4;
      }
+@@ -3829,11 +_,12 @@
+     }
+ 
+     public BlockState getInBlockState() {
+-        if (this.inBlockState == null) {
+-            this.inBlockState = this.level().getBlockState(this.blockPosition());
++        BlockState state = this.inBlockState; // Youer - parallel entities: read the cache once, other threads may reset it
++        if (state == null) {
++            this.inBlockState = state = this.level().getBlockState(this.blockPosition()); // Youer - parallel entities
+         }
+ 
+-        return this.inBlockState;
++        return state; // Youer - parallel entities
+     }
+ 
+     public ChunkPos chunkPosition() {
 @@ -3846,7 +_,9 @@
  
      public void setDeltaMovement(Vec3 deltaMovement) {
@@ -2827,12 +2862,13 @@
      }
  
      public void onExplosionHit(@Nullable Entity explosionCausedBy) {
-@@ -4055,23 +_,57 @@
+@@ -4055,23 +_,59 @@
      }
  
      @Override
 -    public final void setRemoved(Entity.RemovalReason reason) {
 +    public final void setRemoved(Entity.RemovalReason reason, org.bukkit.event.entity.EntityRemoveEvent.@Nullable Cause cause) { // CraftBukkit - add Bukkit remove cause
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        // Paper start - rewrite chunk system
 +        if (!((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemLevel)this.level).moonrise$getEntityLookup().canRemoveEntity((Entity)(Object)this)) {
 +            LOGGER.warn("Entity " + this + " is currently prevented from being removed from the world since it is processing section status updates", new Throwable());
@@ -2860,6 +2896,7 @@
 +            this.retireScheduler();
 +        }
 +        // Paper end - Folia schedulers
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
      }
  
      public void unsetRemoved() {

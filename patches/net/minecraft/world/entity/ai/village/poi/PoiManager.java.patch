@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/ai/village/poi/PoiManager.java
 +++ b/net/minecraft/world/entity/ai/village/poi/PoiManager.java
-@@ -40,12 +_,137 @@
+@@ -40,12 +_,139 @@
  import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
  import org.jspecify.annotations.Nullable;
  
@@ -25,11 +25,13 @@
 +    }
 +
 +    private void updateDistanceTracking(long section) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        if (this.isVillageCenter(section)) {
 +            this.villageDistanceTracker.setSource(section, POI_DATA_SOURCE);
 +        } else {
 +            this.villageDistanceTracker.removeSource(section);
 +        }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
 +    }
 +
 +    @Override
@@ -182,7 +184,7 @@
      }
  
      @VisibleForDebug
-@@ -109,65 +_,125 @@
+@@ -109,69 +_,133 @@
      public Stream<BlockPos> findAll(
          Predicate<Holder<PoiType>> predicate, Predicate<BlockPos> filter, BlockPos center, int radius, PoiManager.Occupancy occupancy
      ) {
@@ -292,6 +294,7 @@
 -                r.acquireTicket();
 -                return r.getPos();
 -            });
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        // Paper start - optimise POI lookup
 +        final PoiRecord record = ca.spottedleaf.moonrise.patches.poi_lookup.PoiAccess.findAnyPoiRecord(
 +            (PoiManager) (Object) this, predicate, filter, center, radius, (double) ((long) radius * (long) radius), PoiManager.Occupancy.HAS_SPACE, ca.spottedleaf.moonrise.patches.poi_lookup.PoiAccess.LOAD_FOR_SEARCHING
@@ -304,6 +307,7 @@
 +        record.acquireTicket();
 +        return Optional.of(record.getPos());
 +        // Paper end - optimise POI lookup
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
      }
  
      public Optional<BlockPos> getRandom(
@@ -329,18 +333,26 @@
      }
 -
      public boolean release(BlockPos pos) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
          return this.getOrLoad(SectionPos.asLong(pos))
              .map(section -> section.release(pos))
-@@ -188,8 +_,10 @@
+             .orElseThrow(() -> Util.pauseInIde(new IllegalStateException("POI never registered at " + pos)));
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
+     public boolean exists(BlockPos pos, Predicate<Holder<PoiType>> predicate) {
+@@ -188,8 +_,12 @@
      }
  
      public int sectionsToVillage(SectionPos sectionPos) {
 -        this.distanceTracker.runAllUpdates();
 -        return this.distanceTracker.getLevel(sectionPos.asLong());
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        // Paper start - rewrite chunk system
 +        this.villageDistanceTracker.propagateUpdates();
 +        return convertBetweenLevels(this.villageDistanceTracker.getLevel(ca.spottedleaf.moonrise.common.util.CoordinateUtils.getChunkSectionKey(sectionPos)));
 +        // Paper end - rewrite chunk system
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
      }
  
      private boolean isVillageCenter(long sectionPos) {

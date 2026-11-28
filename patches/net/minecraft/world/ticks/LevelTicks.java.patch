@@ -1,0 +1,18 @@
+--- a/net/minecraft/world/ticks/LevelTicks.java
++++ b/net/minecraft/world/ticks/LevelTicks.java
+@@ -69,6 +_,7 @@
+ 
+     @Override
+     public void schedule(ScheduledTick<T> tick) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+         long chunkKey = ChunkPos.pack(tick.pos());
+         LevelChunkTicks<T> tickContainer = this.allContainers.get(chunkKey);
+         if (tickContainer == null) {
+@@ -76,6 +_,7 @@
+         } else {
+             tickContainer.schedule(tick);
+         }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
+     public void tick(long currentTick, int maxTicksToProcess, BiConsumer<BlockPos, T> output) {

@@ -39,6 +39,17 @@ class PaperEventManager {
 
     // SimplePluginManager
     public void callEvent(@NotNull Event event) {
+        // Youer start - parallel entities: plugins see one event at a time during the parallel entity phase
+        final boolean parallel$held = !event.isAsynchronous() && com.mohistmc.youer.perf.ParallelEntities.lock();
+        try {
+            this.callEvent0(event);
+        } finally {
+            com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held);
+        }
+    }
+
+    private void callEvent0(@NotNull Event event) {
+        // Youer end - parallel entities
         if (!YouerConfig.fakeplayer_callbukkitevent && event instanceof PlayerEvent playerEvent && playerEvent.getPlayer() instanceof CraftFakePlayer) return; // Youer
         YouerPlugin.registerListener(event); // Youer
         if (event.isAsynchronous() && this.server.isPrimaryThread()) {

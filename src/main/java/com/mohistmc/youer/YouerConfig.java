@@ -13,6 +13,7 @@ import com.mohistmc.youer.feature.InfinitePower;
 import com.mohistmc.youer.feature.YouerPlugin;
 import com.mohistmc.youer.feature.ban.BansCommand;
 import com.mohistmc.youer.feature.entitylimits.EntityLimitsConfig;
+import com.mohistmc.youer.perf.ParallelEntities;
 import com.mohistmc.youer.perf.YouerPerf;
 import com.mohistmc.youer.util.I18n;
 import com.mohistmc.youer.util.YamlUtils;
@@ -364,6 +365,15 @@ public class YouerConfig {
         YouerPerf.behaviorRateCache = getBoolean("performance.behavior_rate_cache", true);
         YouerPerf.behaviorFlatMemoryCheck = getBoolean("performance.behavior_flat_memory_check", true);
         YouerPerf.gateIndexLoop = getBoolean("performance.gate_index_loop", true);
+        // Parallel entity ticking changes gameplay ordering (which mob acts first in a tick), so it is off by default
+        ParallelEntities.enabled = getBoolean("performance.parallel_entities.enabled", false);
+        ParallelEntities.configuredThreads = getInt("performance.parallel_entities.threads", 0);
+        ParallelEntities.minParallel = getInt("performance.parallel_entities.min_parallel", 32);
+        ParallelEntities.moddedMobs = getBoolean("performance.parallel_entities.modded_mobs", false);
+        ParallelEntities.deferPushes = getBoolean("performance.parallel_entities.defer_pushes", true);
+        ParallelEntities.setExtraSync(getStringList("performance.parallel_entities.sync_types", new ArrayList<>()));
+        ParallelEntities.trackerEnabled = getBoolean("performance.parallel_entities.tracker", false);
+        ParallelEntities.trackerMinParallel = getInt("performance.parallel_entities.tracker_min_parallel", 64);
 
         player_modlist_blacklist_enable = getBoolean("player_modlist_blacklist.enable", false);
         player_modlist_blacklist_use_real_feedback = getBoolean("player_modlist_blacklist.use_real_feedback", false);

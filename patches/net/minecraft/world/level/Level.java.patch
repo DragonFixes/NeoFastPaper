@@ -1043,10 +1043,11 @@
  
      @Override
      public @Nullable ChunkAccess getChunk(int chunkX, int chunkZ, ChunkStatus status, boolean loadOrGenerate) {
-@@ -216,6 +_,38 @@
+@@ -216,6 +_,39 @@
  
      @Override
      public boolean setBlock(BlockPos pos, BlockState blockState, @Block.UpdateFlags int updateFlags, int updateLimit) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
 +        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)this, pos, "Updating block asynchronously"); // SparklyPaper - parallel world ticking (additional concurrency issues logs)
 +        if (BanBlock.check(blockState)) {
 +            blockState = Blocks.AIR.defaultBlockState();
@@ -1082,7 +1083,7 @@
          if (!this.isInValidBounds(pos)) {
              return false;
          }
-@@ -226,11 +_,60 @@
+@@ -226,11 +_,61 @@
  
          LevelChunk chunk = this.getChunkAt(pos);
          Block block = blockState.getBlock();
@@ -1136,6 +1137,7 @@
 +        }
 +
 +        return true;
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
 +    }
 +
 +    /// Neo: split off from [#setBlock(BlockPos, BlockState, int, int)] in order to directly send client and physic updates
@@ -1218,7 +1220,13 @@
  
      public void updatePOIOnBlockStateChange(BlockPos pos, BlockState oldState, BlockState newState) {
      }
-@@ -279,13 +_,34 @@
+@@ -274,35 +_,71 @@
+ 
+     @Override
+     public boolean destroyBlock(BlockPos pos, boolean dropResources, @Nullable Entity breaker, int updateLimit) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+         BlockState blockState = this.getBlockState(pos);
+         if (blockState.isAir()) {
              return false;
          }
  
@@ -1256,7 +1264,12 @@
          boolean destroyed = this.setBlock(pos, fluidState.createLegacyBlock(), 3, updateLimit);
          if (destroyed) {
              this.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(breaker, blockState));
-@@ -297,12 +_,25 @@
+         }
+ 
+         return destroyed;
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
      public void addDestroyBlockEffect(BlockPos pos, BlockState blockState) {
      }
  
@@ -1303,7 +1316,7 @@
          return chunk.getBlockState(pos);
      }
  
-@@ -452,41 +_,101 @@
+@@ -452,41 +_,102 @@
      }
  
      public void addBlockEntityTicker(TickingBlockEntity ticker) {
@@ -1394,6 +1407,7 @@
 +        } finally {
 +            net.neoforged.neoforge.server.timings.TimeTracker.ENTITY_UPDATE.trackEnd(entity);
 +        }
++        if (!com.mohistmc.youer.perf.ParallelEntities.parallel) // Youer - parallel entities: chunk tasks only between serial ticks
 +        this.moonrise$midTickTasks(); // Paper - rewrite chunk system
 +    }
 +

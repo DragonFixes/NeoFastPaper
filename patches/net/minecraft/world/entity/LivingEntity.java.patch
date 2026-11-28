@@ -892,7 +892,11 @@
      public boolean isDeadOrDying() {
          return this.getHealth() <= 0.0F || this.dead;
      }
-@@ -1181,7 +_,9 @@
+@@ -1178,10 +_,13 @@
+ 
+     @Override
+     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
          if (this.isInvulnerableTo(level, source)) {
              return false;
          }
@@ -1048,7 +1052,7 @@
              this.playHurtSound(source);
              this.playSecondaryHurtSound(source);
          }
-@@ -1289,6 +_,10 @@
+@@ -1289,7 +_,12 @@
              CriteriaTriggers.PLAYER_HURT_ENTITY.trigger(sourcePlayer, this, source, originalDamage, damage, blocked);
          }
  
@@ -1057,8 +1061,10 @@
 +        net.neoforged.neoforge.common.CommonHooks.onLivingDamagePost(this, this.damageContainers.peek());
 +        this.damageContainers.pop();
          return success;
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
      }
  
+     public void dealDefaultKnockback(DamageSource source, float damage, boolean blocked) {
 @@ -1304,7 +_,16 @@
              zd = source.getSourcePosition().z() - this.getZ();
          }
@@ -2267,7 +2273,16 @@
                  if (maxCramming > 0 && pushableEntities.size() > maxCramming - 1 && this.random.nextInt(4) == 0) {
                      int count = 0;
  
-@@ -3217,7 +_,16 @@
+@@ -3211,13 +_,25 @@
+                         }
+                     }
+ 
++                    if (count > maxCramming - 1 && com.mohistmc.youer.perf.ParallelEntities.parallel) { // Youer - parallel entities: a search racing an entity's move to another chunk can list it twice
++                        count = com.mohistmc.youer.perf.ParallelEntities.countDistinctNonPassengers(pushableEntities); // Youer - parallel entities
++                    } // Youer - parallel entities
+                     if (count > maxCramming - 1) {
+                         this.hurtServer(serverLevel, this.damageSources().cramming(), 6.0F);
+                     }
                  }
              }
  

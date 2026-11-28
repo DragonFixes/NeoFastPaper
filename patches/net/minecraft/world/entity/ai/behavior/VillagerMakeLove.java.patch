@@ -9,6 +9,22 @@
  
  public class VillagerMakeLove extends Behavior<Villager> {
      private long birthTimestamp;
+@@ -62,6 +_,7 @@
+     }
+ 
+     private void tryToGiveBirth(ServerLevel level, Villager body, Villager target) {
++        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
+         Optional<BlockPos> childsBed = this.takeVacantBed(level, body);
+         if (childsBed.isEmpty()) {
+             level.broadcastEntityEvent(target, (byte)13);
+@@ -75,6 +_,7 @@
+                 level.debugSynchronizers().updatePoi(childsBed.get());
+             }
+         }
++        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
+     }
+ 
+     protected void stop(ServerLevel level, Villager body, long timestamp) {
 @@ -98,18 +_,35 @@
          return path != null && path.canReach();
      }
