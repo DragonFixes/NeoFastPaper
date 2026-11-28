@@ -313,10 +313,10 @@
 +                        continue;
 +                    }
 +                    // Paper end - Item#canEntityPickup
-+                    final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
-+                    if (!parallel$held || (!entity.isRemoved() && !entity.getItem().isEmpty())) // Youer - parallel entities: another mob may have taken it
++                    com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
++                    if (!com.mohistmc.youer.perf.ParallelEntities.parallel || (!entity.isRemoved() && !entity.getItem().isEmpty())) // Youer - parallel entities: another mob may have taken it
                      this.pickUpItem(serverLevel, entity);
-+                    } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++                    } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
                  }
              }
          }
@@ -782,7 +782,7 @@
  
      @Override
      public boolean doHurtTarget(ServerLevel level, Entity target) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
          float dmg = (float)this.getAttributeValue(Attributes.ATTACK_DAMAGE);
          ItemStack weaponItem = this.getWeaponItem();
          DamageSource damageSource = weaponItem.getDamageSource(this);
@@ -792,7 +792,7 @@
          this.postPiercingAttack();
 +        if (target instanceof net.minecraft.server.level.ServerPlayer) this.ticksSinceLastInteraction = 0; // Purpur - Entity lifespan
          return wasHurt;
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
 +    /// @deprecated Neo: use [#jumpInFluid] instead

@@ -898,7 +898,7 @@
  
      @Override
      public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
          if (this.isInvulnerableTo(level, source)) {
              return false;
          }
@@ -1063,7 +1063,7 @@
 +        net.neoforged.neoforge.common.CommonHooks.onLivingDamagePost(this, this.damageContainers.peek());
 +        this.damageContainers.pop();
          return success;
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
      public void dealDefaultKnockback(DamageSource source, float damage, boolean blocked) {

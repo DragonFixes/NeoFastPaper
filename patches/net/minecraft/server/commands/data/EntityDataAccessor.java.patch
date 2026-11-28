@@ -5,8 +5,8 @@
      public void setData(CompoundTag tag) throws CommandSyntaxException {
          if (this.entity instanceof Player) {
 +            // Youer start - modify player data
-+            if (com.mohistmc.youer.YouerConfig.modify_player_data && this.entity instanceof net.minecraft.server.level.ServerPlayer player) {
-+                com.mohistmc.youer.playerdata.PlayerDataEditor.apply(player, tag, LOGGER);
++            if (com.mohistmc.youer.YouerConfig.modify_player_data && this.entity instanceof net.minecraft.server.level.ServerPlayer) { // no pattern variable: it would add a local to setData
++                com.mohistmc.youer.playerdata.PlayerDataEditor.apply((net.minecraft.server.level.ServerPlayer) this.entity, tag, LOGGER);
 +                return;
 +            }
 +            // Youer end - modify player data

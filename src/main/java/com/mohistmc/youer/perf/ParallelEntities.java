@@ -146,6 +146,28 @@ public final class ParallelEntities {
         }
     }
 
+    /**
+     * {@link #lock()} without a result, for hooks in vanilla methods: a {@code boolean} local there would shift the
+     * slots of every later local, which mod mixins capture by index or ordinal. Pair with {@link #exit()} in a
+     * {@code finally}.
+     */
+    public static void enter() {
+        if (parallel) {
+            lock();
+        }
+    }
+
+    /**
+     * Releases what {@link #enter()} took. Holding {@link #LOCK} here always means the matching {@code enter()} took
+     * it: an {@code enter()} that took nothing ran with the phase off, or on the main thread serving a worker's
+     * request, and the worker, not this thread, holds the lock then.
+     */
+    public static void exit() {
+        if (LOCK.isHeldByCurrentThread()) {
+            LOCK.unlock();
+        }
+    }
+
     public static boolean isWorker() {
         return Thread.currentThread() instanceof Worker;
     }

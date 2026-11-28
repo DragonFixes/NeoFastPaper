@@ -4,9 +4,9 @@
          BehaviorUtils.lockGazeAndWalkToEachOther(body, partner, this.speedModifier, this.closeEnoughDistance);
          if (body.closerThan(partner, 3.0)) {
              if (timestamp >= this.spawnChildAtTime) {
-+                final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++                com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
                  body.spawnChildFromBreeding(level, partner);
-+                } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++                } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
                  body.getBrain().eraseMemory(MemoryModuleType.BREED_TARGET);
                  partner.getBrain().eraseMemory(MemoryModuleType.BREED_TARGET);
              }

@@ -1047,7 +1047,7 @@
  
      @Override
      public boolean setBlock(BlockPos pos, BlockState blockState, @Block.UpdateFlags int updateFlags, int updateLimit) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
 +        ca.spottedleaf.moonrise.common.util.TickThread.ensureTickThread((ServerLevel)this, pos, "Updating block asynchronously"); // SparklyPaper - parallel world ticking (additional concurrency issues logs)
 +        if (BanBlock.check(blockState)) {
 +            blockState = Blocks.AIR.defaultBlockState();
@@ -1137,7 +1137,7 @@
 +        }
 +
 +        return true;
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
 +    }
 +
 +    /// Neo: split off from [#setBlock(BlockPos, BlockState, int, int)] in order to directly send client and physic updates
@@ -1224,7 +1224,7 @@
  
      @Override
      public boolean destroyBlock(BlockPos pos, boolean dropResources, @Nullable Entity breaker, int updateLimit) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
          BlockState blockState = this.getBlockState(pos);
          if (blockState.isAir()) {
              return false;
@@ -1267,7 +1267,7 @@
          }
  
          return destroyed;
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
      public void addDestroyBlockEffect(BlockPos pos, BlockState blockState) {

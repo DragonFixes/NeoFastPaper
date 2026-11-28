@@ -144,7 +144,7 @@
  
      public void addOccupant(Bee bee) {
 -        if (this.stored.size() < 3) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
 +        if (this.stored.size() < this.maxBees) { // CraftBukkit
 +            // CraftBukkit start
 +            if (this.level != null) {
@@ -182,7 +182,7 @@
 +            bee.discard(EntityRemoveEvent.Cause.ENTER_BLOCK); // CraftBukkit - add Bukkit remove cause
              super.setChanged();
          }
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
      public void storeBee(BeehiveBlockEntity.Occupant occupant) {

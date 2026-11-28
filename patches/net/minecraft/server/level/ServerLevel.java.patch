@@ -1657,7 +1657,7 @@
  
      @Override
      public void gameEvent(Holder<GameEvent> gameEvent, Vec3 position, GameEvent.Context context) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
 +        // Paper start - Prevent GameEvents being fired from unloaded chunks
 +        if (this.getChunkIfLoadedImmediately((Mth.floor(position.x) >> 4), (Mth.floor(position.z) >> 4)) == null) {
 +            return;
@@ -1667,7 +1667,7 @@
 +            return;
 +        }
          this.gameEventDispatcher.post(gameEvent, position, context);
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
      @Override
@@ -1791,7 +1791,7 @@
 +            final Holder<SoundEvent> explosionSound,
 +            java.util.function.@Nullable Consumer<ServerExplosion> configurator
 +    ) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
 +        // CraftBukkit end
          Explosion.BlockInteraction blockInteraction = switch (interactionType) {
              case NONE -> Explosion.BlockInteraction.KEEP;
@@ -1823,7 +1823,7 @@
              }
          }
 +        return explosion; // CraftBukkit
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
      private Explosion.BlockInteraction getDestroyType(GameRule<Boolean> gameRule) {

@@ -13,7 +13,7 @@
      }
  
      private void tryToGiveBirth(ServerLevel level, Villager body, Villager target) {
-+        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
          Optional<BlockPos> childsBed = this.takeVacantBed(level, body);
          if (childsBed.isEmpty()) {
              level.broadcastEntityEvent(target, (byte)13);
@@ -21,7 +21,7 @@
                  level.debugSynchronizers().updatePoi(childsBed.get());
              }
          }
-+        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
      }
  
      protected void stop(ServerLevel level, Villager body, long timestamp) {

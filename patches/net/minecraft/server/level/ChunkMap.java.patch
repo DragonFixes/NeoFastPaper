@@ -1524,7 +1524,7 @@
          }
  
          public void removePlayer(ServerPlayer player) {
-+            final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise shared-state writes
++            com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise shared-state writes
 +            org.spigotmc.AsyncCatcher.catchOp("player tracker clear"); // Spigot
              if (this.seenBy.remove(player.connection)) {
                  this.serverEntity.removePairing(player);
@@ -1532,7 +1532,7 @@
                      ChunkMap.this.level.debugSynchronizers().dropEntity(this.entity);
                  }
              }
-+            } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise shared-state writes
++            } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise shared-state writes
          }
  
          public void updatePlayer(ServerPlayer player) {
@@ -1576,7 +1576,7 @@
 -                        if (this.seenBy.size() == 1) {
 -                            ChunkMap.this.level.debugSynchronizers().registerEntity(this.entity);
 -                        }
-+                        final boolean parallel$held = com.mohistmc.youer.perf.ParallelEntities.lock(); try { // Youer - parallel entities: serialise pairing changes
++                        com.mohistmc.youer.perf.ParallelEntities.enter(); try { // Youer - parallel entities: serialise pairing changes
 +                        // Paper start - entity tracking events
 +                        if (io.papermc.paper.event.player.PlayerTrackEntityEvent.getHandlerList().getRegisteredListeners().length == 0 || new io.papermc.paper.event.player.PlayerTrackEntityEvent(player.getBukkitEntity(), this.entity.getBukkitEntity()).callEvent()) {
 +                            this.serverEntity.addPairing(player);
@@ -1589,7 +1589,7 @@
 +                        }
 +                        // Paper end - entity tracking events
 +                        this.serverEntity.onPlayerAdd(); // Paper - fix desync when a player is added to the tracker
-+                        } finally { com.mohistmc.youer.perf.ParallelEntities.unlock(parallel$held); } // Youer - parallel entities: serialise pairing changes
++                        } finally { com.mohistmc.youer.perf.ParallelEntities.exit(); } // Youer - parallel entities: serialise pairing changes
                      }
                  } else {
                      this.removePlayer(player);
