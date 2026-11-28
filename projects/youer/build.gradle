@@ -738,8 +738,11 @@ task deployYouerJar(type: Copy) {
     description = 'Copies the server jar built by youerJar to the root deploy folder.'
     from(youerJar)
     into(deployDir)
+    // The tree is built at configuration time and walked at execution time, so the
+    // action never touches Task.project and stays configuration-cache safe.
+    def oldJars = fileTree(deployDir) { include 'youer-*-server.jar', 'neofastpaper-*-server.jar' }
     doFirst {
-        project.delete(fileTree(deployDir) { include 'youer-*-server.jar', 'neofastpaper-*-server.jar' })
+        oldJars.files.each { it.delete() }
     }
 }
 
