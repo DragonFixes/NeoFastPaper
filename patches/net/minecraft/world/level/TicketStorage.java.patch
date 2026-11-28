@@ -18,7 +18,7 @@
  import java.util.function.BiConsumer;
  import java.util.function.Predicate;
  import net.minecraft.SharedConstants;
-@@ -30,26 +_,67 @@
+@@ -30,26 +_,89 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
@@ -41,6 +41,11 @@
 +    // Youer start - tickets live in Moonrise's chunk holder manager; mods still read this vanilla field per
 +    // position (LimitedChunks: tickets.get(pos), then removeTicket), so point lookups read through to it.
 +    // Iteration and bulk operations see an empty map.
++    // The view has the vanilla shape: Moonrise's player tickets show up as PLAYER_LOADING, the type vanilla
++    // gives chunks around players, and its other internal (unregistered) ticket types are left out. Mods that
++    // strip every ticket but the player ones (LimitedChunks) would otherwise remove the player loader's tickets
++    // and unload chunks it still has queued to send, which crashes RegionizedPlayerChunkLoader.updateQueues.
++    // Removing a synthetic PLAYER_LOADING ticket finds nothing in Moonrise and is a no-op.
 +    private final Long2ObjectOpenHashMap<List<Ticket>> tickets = new Long2ObjectOpenHashMap<>() {
 +        @Override
 +        public List<Ticket> get(final long key) {
@@ -48,7 +53,24 @@
 +                return null;
 +            }
 +            final List<Ticket> atPos = TicketStorage.this.getTickets(key);
-+            return atPos.isEmpty() ? null : atPos;
++            if (atPos.isEmpty()) {
++                return null;
++            }
++            final List<Ticket> view = new ArrayList<>(atPos.size());
++            int playerLevel = Integer.MAX_VALUE;
++            for (final Ticket ticket : atPos) {
++                final TicketType type = ticket.getType();
++                if (type == ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.PLAYER_TICKET
++                        || type == ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.PLAYER_TICKET_DELAYED) {
++                    playerLevel = Math.min(playerLevel, ticket.getTicketLevel());
++                } else if (net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE.getKey(type) != null) {
++                    view.add(ticket);
++                }
++            }
++            if (playerLevel != Integer.MAX_VALUE) {
++                view.add(new Ticket(TicketType.PLAYER_LOADING, playerLevel));
++            }
++            return view.isEmpty() ? null : view;
 +        }
 +
 +        @Override
