@@ -357,6 +357,7 @@ public class YouerConfig {
         // Gameplay-identical fast paths: each reaches the vanilla answer with less work; false runs the original code
         YouerPerf.insideBlockSkipEmptyFlush = getBoolean("performance.inside_block_skip_empty_flush", true);
         YouerPerf.lookInteractTypeFirst = getBoolean("performance.look_interact_type_first", true);
+        YouerPerf.lookInteractTypeIndex = getBoolean("performance.look_interact_type_index", true);
         YouerPerf.spawnLazyBiome = getBoolean("performance.spawn_lazy_biome", true);
         YouerPerf.spawnCostSkip = getBoolean("performance.spawn_cost_skip", true);
         YouerPerf.allyFastPath = getBoolean("performance.ally_fast_path", true);

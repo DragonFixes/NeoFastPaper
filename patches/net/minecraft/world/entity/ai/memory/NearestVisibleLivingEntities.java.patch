@@ -1,0 +1,35 @@
+--- a/net/minecraft/world/entity/ai/memory/NearestVisibleLivingEntities.java
++++ b/net/minecraft/world/entity/ai/memory/NearestVisibleLivingEntities.java
+@@ -47,6 +_,32 @@
+         return Optional.empty();
+     }
+ 
++    // Youer start - look-and-interact type index
++    private com.mohistmc.youer.perf.@org.jspecify.annotations.Nullable TypeIndex youer$typeIndex;
++
++    /**
++     * {@code findClosest(filter)} for a filter that only accepts entities of {@code type}: entities of other types
++     * fail the filter, so they never reach the line-of-sight test, and skipping them finds the same entity after the
++     * same line-of-sight tests. Villagers ask this every tick for a player among everything their sensor saw.
++     */
++    public Optional<LivingEntity> youer$findClosestOfType(net.minecraft.world.entity.EntityType<?> type, Predicate<LivingEntity> filter) {
++        final List<LivingEntity> list = this.nearbyEntities;
++        if (list.isEmpty()) {
++            return Optional.empty();
++        }
++        com.mohistmc.youer.perf.TypeIndex index = this.youer$typeIndex;
++        if (index == null || !index.matches(type, list)) {
++            this.youer$typeIndex = index = com.mohistmc.youer.perf.TypeIndex.of(type, list);
++        }
++        for (final LivingEntity entity : index.entries()) {
++            if (filter.test(entity) && this.lineOfSightTest.test(entity)) {
++                return Optional.of(entity);
++            }
++        }
++        return Optional.empty();
++    }
++    // Youer end - look-and-interact type index
++
+     public Iterable<LivingEntity> findAll(Predicate<LivingEntity> filter) {
+         return Iterables.filter(this.nearbyEntities, entity -> filter.test(entity) && this.lineOfSightTest.test(entity));
+     }

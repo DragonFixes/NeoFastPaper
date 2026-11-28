@@ -12,6 +12,8 @@ public final class YouerPerf {
     public static volatile boolean insideBlockSkipEmptyFlush = true;
     /** Look-and-interact (villagers, piglins) checks the entity type before the distance. */
     public static volatile boolean lookInteractTypeFirst = true;
+    /** Look-and-interact visits only the sensed entities of the wanted type, through a per-memory type index. */
+    public static volatile boolean lookInteractTypeIndex = true;
     /** Natural spawning looks up the biome only for water ambient mobs, the one category that reads it. */
     public static volatile boolean spawnLazyBiome = true;
     /** Natural spawning skips spawn-cost lookups for entity types no spawn settings give a cost. */

@@ -1,10 +1,14 @@
 --- a/net/minecraft/world/entity/ai/behavior/SetLookAndInteract.java
 +++ b/net/minecraft/world/entity/ai/behavior/SetLookAndInteract.java
-@@ -20,7 +_,7 @@
+@@ -19,8 +_,10 @@
+                 .apply(
                      i,
                      (lookTarget, interactionTarget, nearestEntities) -> (level, body, timestamp) -> {
-                         Optional<LivingEntity> closest = i.<NearestVisibleLivingEntities>get(nearestEntities)
+-                        Optional<LivingEntity> closest = i.<NearestVisibleLivingEntities>get(nearestEntities)
 -                            .findClosest(e -> e.distanceToSqr(body) <= interactionRangeSqr && e.is(type));
++                        Optional<LivingEntity> closest = com.mohistmc.youer.perf.YouerPerf.lookInteractTypeIndex // Youer - look-and-interact type index: only entries of that type are visited
++                            ? i.<NearestVisibleLivingEntities>get(nearestEntities).youer$findClosestOfType(type, new com.mohistmc.youer.perf.TypeFirstInRange(type, body, interactionRangeSqr)) // Youer - look-and-interact type index
++                            : i.<NearestVisibleLivingEntities>get(nearestEntities)
 +                            .findClosest(com.mohistmc.youer.perf.YouerPerf.lookInteractTypeFirst ? new com.mohistmc.youer.perf.TypeFirstInRange(type, body, interactionRangeSqr) : e -> e.distanceToSqr(body) <= interactionRangeSqr && e.is(type)); // Youer - look-and-interact type first
                          if (closest.isEmpty()) {
                              return false;
