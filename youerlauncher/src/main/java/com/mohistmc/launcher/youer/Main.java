@@ -23,7 +23,6 @@ import com.mohistmc.launcher.youer.config.YouerConfigUtil;
 import com.mohistmc.launcher.youer.feature.DefaultLibraries;
 import com.mohistmc.launcher.youer.util.DataParser;
 import com.mohistmc.launcher.youer.util.I18n;
-import com.mohistmc.tools.Logo;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +33,15 @@ public class Main {
     public static final List<String> mainArgs = new ArrayList<>();
     public static String MCVERSION;
     public static i18n i18n;
+
+    /** Startup banner, "NeoFastPaper" in the ANSI Shadow block font. */
+    private static final String LOGO = """
+        ███╗   ██╗███████╗ ██████╗ ███████╗ █████╗ ███████╗████████╗██████╗  █████╗ ██████╗ ███████╗██████╗
+        ████╗  ██║██╔════╝██╔═══██╗██╔════╝██╔══██╗██╔════╝╚══██╔══╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██╔══██╗
+        ██╔██╗ ██║█████╗  ██║   ██║█████╗  ███████║███████╗   ██║   ██████╔╝███████║██████╔╝█████╗  ██████╔╝
+        ██║╚██╗██║██╔══╝  ██║   ██║██╔══╝  ██╔══██║╚════██║   ██║   ██╔═══╝ ██╔══██║██╔═══╝ ██╔══╝  ██╔══██╗
+        ██║ ╚████║███████╗╚██████╔╝██║     ██║  ██║███████║   ██║   ██║     ██║  ██║██║     ███████╗██║  ██║
+        ╚═╝  ╚═══╝╚══════╝ ╚═════╝ ╚═╝     ╚═╝  ╚═╝╚══════╝   ╚═╝   ╚═╝     ╚═╝  ╚═╝╚═╝     ╚══════╝╚═╝  ╚═╝""";
 
     public static String getVersion() {
         return (Main.class.getPackage().getImplementationVersion() != null) ? Main.class.getPackage().getImplementationVersion() : MCVERSION;
@@ -49,7 +57,7 @@ public class Main {
         YouerConfigUtil.i18n();
         if (YouerConfigUtil.aBoolean("youer.show_logo", true)) {
             System.out.printf("%n%s%n%s - %s, Java(%s) %s PID: %s%n",
-                Logo.asYouer(),
+                LOGO,
                 i18n.as("youer.launch.welcomemessage"),
                 getVersion(),
                 System.getProperty("java.class.version"),
