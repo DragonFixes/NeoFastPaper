@@ -1,7 +1,7 @@
 package com.mohistmc.youer.feature;
 
 /**
- * Holds the {@code custom.infinite_power} switch from {@code youer.yml}.
+ * Holds the {@code custom.infinite_power} switch from {@code neofastpaper.yml}.
  * <p>
  * Energy code in NeoForge and in mod mixins reads {@link #enabled} on every call, so the switch takes effect at once
  * on load, on {@code /youer reload} and on {@code /youer config infinite-power}. This class deliberately has no dependencies: it is touched from energy code

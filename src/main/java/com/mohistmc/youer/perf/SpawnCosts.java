@@ -15,7 +15,7 @@ import net.minecraft.world.entity.EntityType;
  * it a cost, whichever layers combine, so the side-effect-free lookup can only answer {@code null}.
  * <p>
  * Registration always runs, whatever the switch says: settings are built during registry and datapack loading,
- * before {@code youer.yml} is read. The set only grows and is safe to fill from loading threads.
+ * before {@code neofastpaper.yml} is read. The set only grows and is safe to fill from loading threads.
  */
 public final class SpawnCosts {
     private static final Set<EntityType<?>> TYPES_WITH_COST = ConcurrentHashMap.newKeySet();

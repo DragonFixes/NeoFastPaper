@@ -14,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
  * {@code @date} 2026/07/01
  * <p>
  * Manages database connections for all feature modules.
- * - SQLite: single shared file youer-config/database/youer.db, each module uses its own table
+ * - SQLite: single shared file nfp-configs/database/youer.db, each module uses its own table
  * - MySQL: shared connection, differentiated by table names
  */
 public class DatabaseManager {

@@ -21,17 +21,83 @@ import com.mohistmc.i18n.i18n;
 import com.mohistmc.launcher.youer.Main;
 import com.mohistmc.yaml.file.YamlConfiguration;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 public class YouerConfigUtil {
 
-    public static final File youer_yml = new File("youer-config", "youer.yml");
+    public static final String CONFIG_DIR = "nfp-configs";
+    public static final String LEGACY_CONFIG_DIR = "youer-config";
+    public static final String MAIN_CONFIG = "neofastpaper.yml";
+    public static final String LEGACY_MAIN_CONFIG = "youer.yml";
+
+    static {
+        // Runs before yml loads below, so a server upgraded from Youer reads its existing settings.
+        migrateLegacyConfigs();
+    }
+
+    public static final File youer_yml = new File(CONFIG_DIR, MAIN_CONFIG);
     public static final YamlConfiguration yml = YamlConfiguration.loadConfiguration(youer_yml);
+
+    /**
+     * Moves a Youer-era {@code youer-config/} folder to {@code nfp-configs/} and renames
+     * {@code youer.yml} to {@code neofastpaper.yml}. Files already present in the new location win;
+     * anything that cannot be moved stays in the old folder, which is kept unless it ends up empty.
+     */
+    static void migrateLegacyConfigs() {
+        Path legacy = Path.of(LEGACY_CONFIG_DIR);
+        Path target = Path.of(CONFIG_DIR);
+        try {
+            if (Files.isDirectory(legacy)) {
+                if (Files.notExists(target)) {
+                    Files.move(legacy, target);
+                    System.out.println("Moved " + LEGACY_CONFIG_DIR + "/ to " + CONFIG_DIR + "/");
+                } else {
+                    mergeInto(legacy, target);
+                    deleteIfEmpty(legacy);
+                }
+            }
+            Path oldMain = target.resolve(LEGACY_MAIN_CONFIG);
+            Path newMain = target.resolve(MAIN_CONFIG);
+            if (Files.isRegularFile(oldMain) && Files.notExists(newMain)) {
+                Files.move(oldMain, newMain);
+                System.out.println("Renamed " + CONFIG_DIR + "/" + LEGACY_MAIN_CONFIG + " to " + MAIN_CONFIG);
+            }
+        } catch (IOException e) {
+            System.err.println("Could not move " + LEGACY_CONFIG_DIR + "/ to " + CONFIG_DIR + "/: " + e);
+        }
+    }
+
+    private static void mergeInto(Path from, Path to) throws IOException {
+        try (Stream<Path> entries = Files.list(from)) {
+            for (Path entry : entries.toList()) {
+                Path dest = to.resolve(entry.getFileName().toString());
+                if (Files.isDirectory(entry) && Files.isDirectory(dest)) {
+                    mergeInto(entry, dest);
+                    deleteIfEmpty(entry);
+                } else if (Files.notExists(dest)) {
+                    Files.move(entry, dest);
+                }
+            }
+        }
+    }
+
+    private static void deleteIfEmpty(Path dir) throws IOException {
+        try (Stream<Path> entries = Files.list(dir)) {
+            if (entries.findAny().isEmpty()) {
+                Files.delete(dir);
+            }
+        }
+    }
 
     public static void init() {
         try {
             if (!youer_yml.exists()) {
+                youer_yml.getParentFile().mkdirs();
                 youer_yml.createNewFile();
             }
         } catch (Exception ignored) {

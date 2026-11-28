@@ -3,7 +3,7 @@ package com.mohistmc.youer.perf;
 /**
  * Switches for the gameplay-identical fast paths ported from FastPaper. Each one reaches the same answer as the
  * vanilla code with less work; turning one off runs the original code. Set from {@code performance.*} in
- * {@code youer.yml} by {@link com.mohistmc.youer.YouerConfig}; until then every switch is on.
+ * {@code neofastpaper.yml} by {@link com.mohistmc.youer.YouerConfig}; until then every switch is on.
  * <p>
  * The original calls stay in the method bodies behind each switch, so mod mixins that target them still find them.
  */

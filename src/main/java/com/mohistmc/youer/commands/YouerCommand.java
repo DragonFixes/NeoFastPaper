@@ -557,7 +557,7 @@ public class YouerCommand extends Command {
         boolean saved = YouerConfig.setInfinitePower(enabled);
         sender.sendMessage(ChatColor.GREEN + "Infinite power " + (enabled ? "enabled" : "disabled") + ".");
         if (!saved) {
-            sender.sendMessage(ChatColor.RED + "Could not save youer.yml; the change lasts until restart. See the console.");
+            sender.sendMessage(ChatColor.RED + "Could not save neofastpaper.yml; the change lasts until restart. See the console.");
         }
         return true;
     }

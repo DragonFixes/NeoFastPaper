@@ -56,7 +56,7 @@ public class YouerConfig {
         """.split("\\n"));
     /*========================================================================*/
     public static YamlConfiguration config;
-    public static File youeryml = new File("youer-config", "youer.yml");
+    public static File youeryml = new File("nfp-configs", "neofastpaper.yml");
     public static YamlConfiguration yml = YamlConfiguration.loadConfiguration(youeryml);
     public static boolean show_logo;
     public static String youer_lang;
@@ -146,7 +146,7 @@ public class YouerConfig {
             }
             config.load(CONFIG_FILE);
         } catch (IOException | InvalidConfigurationException ex) {
-            Bukkit.getLogger().log(Level.SEVERE, "Could not load youer.yml, please correct your syntax errors", ex);
+            Bukkit.getLogger().log(Level.SEVERE, "Could not load neofastpaper.yml, please correct your syntax errors", ex);
             Throwables.throwIfUnchecked(ex);
         }
 

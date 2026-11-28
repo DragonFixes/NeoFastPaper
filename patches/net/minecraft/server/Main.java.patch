@@ -136,7 +136,7 @@
 +        parser.acceptsAll(Arrays.asList("Y", "youer-settings"), "File for youer settings")
 +                .withRequiredArg()
 +                .ofType(File.class)
-+                .defaultsTo(new File("youer-config","youer.yml"))
++                .defaultsTo(new File("nfp-configs","neofastpaper.yml"))
 +                .describedAs("Yml file");
 +        // Youer End
 +
@@ -244,7 +244,7 @@
 +            }
 +            // Paper end - Detect headless JRE
 +
-+            File configYmenu = new File("youer-config/menu", "example.yml");
++            File configYmenu = new File("nfp-configs/menu", "example.yml");
 +            if (!configYmenu.exists()) {
 +                org.bukkit.configuration.file.YamlConfiguration configurationYmenu = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(configYmenu);
 +                configurationYmenu.options().copyDefaults(true);

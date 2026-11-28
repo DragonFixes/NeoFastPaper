@@ -44,7 +44,7 @@ import org.slf4j.Logger;
  * so corrupt chunks give the same errors).
  * <p>
  * Configured by {@code performance.native_region_deflate} and {@code performance.native_region_deflate_level}
- * (0-12, default 6 = the JDK default level, same file size) in youer.yml. Until the config is read the JDK path
+ * (0-12, default 6 = the JDK default level, same file size) in neofastpaper.yml. Until the config is read the JDK path
  * is used. System properties: {@code -Dyouer.nativeDeflate=false} turns it off regardless of the config,
  * {@code -Dyouer.nativeDeflate.library=<path>} uses that libdeflate instead of the bundled one, and
  * {@code -Dyouer.nativeDeflate.verify=true} decodes every native result with the JDK as well and logs differences
@@ -74,7 +74,7 @@ public final class NativeDeflate {
     }
 
     /**
-     * Applies the youer.yml settings. The library is loaded on the first call that enables it; a level change
+     * Applies the neofastpaper.yml settings. The library is loaded on the first call that enables it; a level change
      * applies to each I/O thread the next time it compresses.
      */
     public static void configure(final boolean enable, final int compressionLevel) {
