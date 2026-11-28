@@ -103,7 +103,7 @@
      private final boolean isClientSide;
      private final BiomeManager biomeManager;
      private final ResourceKey<Level> dimension;
-@@ -132,6 +_,744 @@
+@@ -132,6 +_,754 @@
      private final DamageSources damageSources;
      private final PalettedContainerFactory palettedContainerFactory;
      private long subTickCount;
@@ -840,6 +840,16 @@
 +     */
 +    @Override
 +    public Holder<Biome> getNoiseBiome(final int x, final int y, final int z) {
++        // Youer start - noise biome full-chunk fast path: a loaded full chunk is what the BIOMES lookup below reaches
++        // anyway, so read it from the concurrent full-chunk table; levels that are not server levels keep the lookup
++        if (com.mohistmc.youer.perf.YouerPerf.noiseBiomeFullChunk && this instanceof net.minecraft.server.level.ServerLevel serverLevel) {
++            final net.minecraft.server.level.ServerChunkCache chunkSource = serverLevel.getChunkSource();
++            final ChunkAccess full = chunkSource != null ? chunkSource.getChunkAtIfLoadedImmediately(x >> 2, z >> 2) : null;
++            if (full != null) {
++                return full.getNoiseBiome(x, y, z);
++            }
++        }
++        // Youer end - noise biome full-chunk fast path
 +        final ChunkAccess chunk = this.getChunk(x >> 2, z >> 2, ChunkStatus.BIOMES, false);
 +
 +        return chunk != null ? chunk.getNoiseBiome(x, y, z) : this.getUncachedNoiseBiome(x, y, z);

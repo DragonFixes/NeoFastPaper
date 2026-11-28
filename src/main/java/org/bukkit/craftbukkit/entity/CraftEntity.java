@@ -1464,6 +1464,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
     public void addAdditionalAlliedRule(final @NotNull Key key, final @NotNull Predicate<org.bukkit.entity.Entity> predicate) {
         Preconditions.checkArgument(key != null, "key cannot be null");
         Preconditions.checkArgument(predicate != null, "predicate cannot be null");
+        com.mohistmc.youer.perf.YouerPerf.anyAllyRules = true; // Youer - ally fast path: set before the rule is visible
         this.additionalAlliedRules.put(key, predicate);
     }
 

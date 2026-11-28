@@ -2239,7 +2239,7 @@
  
      protected boolean considersEntityAsAlly(Entity other) {
 -        return this.isAlliedTo(other.getTeam());
-+        return this.isAlliedTo(other.getTeam()) || this.getBukkitEntity().considersEntityAsAlly0(other.getBukkitEntity()); // Paper - Allies API
++        return this.isAlliedTo(other.getTeam()) || ((!com.mohistmc.youer.perf.YouerPerf.allyFastPath || com.mohistmc.youer.perf.YouerPerf.anyAllyRules) && this.getBukkitEntity().considersEntityAsAlly0(other.getBukkitEntity())); // Paper - Allies API // Youer - ally fast path: every rule map is empty until a plugin adds a rule
      }
  
      public boolean isAlliedTo(@Nullable Team other) {
