@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/commands/LocateCommand.java
 +++ b/net/minecraft/server/commands/LocateCommand.java
-@@ -95,13 +_,13 @@
+@@ -95,13 +_,14 @@
      private static int locateStructure(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> resourceOrTag) throws CommandSyntaxException {
          Registry<Structure> registry = source.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE);
          HolderSet<Structure> target = (HolderSet<Structure>)getHolders(resourceOrTag, registry)
@@ -9,6 +9,7 @@
          BlockPos sourcePos = BlockPos.containing(source.getPosition());
          ServerLevel serverLevel = source.getLevel();
          Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
++        if (com.mohistmc.youer.locate.AsyncLocate.forCommand(source)) return com.mohistmc.youer.locate.AsyncLocate.locateStructure(source, resourceOrTag, serverLevel, target, sourcePos, stopwatch); // Youer - async locate
          Pair<BlockPos, Holder<Structure>> nearest = serverLevel.getChunkSource()
 -            .getGenerator()
 -            .findNearestMapStructure(serverLevel, target, sourcePos, 100, false);
@@ -17,6 +18,14 @@
          stopwatch.stop();
          if (nearest == null) {
              throw ERROR_STRUCTURE_NOT_FOUND.create(resourceOrTag.asPrintable());
+@@ -113,6 +_,7 @@
+     private static int locateBiome(CommandSourceStack source, ResourceOrTagArgument.Result<Biome> elementOrTag) throws CommandSyntaxException {
+         BlockPos sourcePos = BlockPos.containing(source.getPosition());
+         Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);
++        if (com.mohistmc.youer.locate.AsyncLocate.forCommand(source)) return com.mohistmc.youer.locate.AsyncLocate.locateBiome(source, elementOrTag, sourcePos, stopwatch); // Youer - async locate
+         Pair<BlockPos, Holder<Biome>> nearest = source.getLevel().findClosestBiome3d(elementOrTag, sourcePos, 6400, 32, 64);
+         stopwatch.stop();
+         if (nearest == null) {
 @@ -127,7 +_,7 @@
          ServerLevel serverLevel = source.getLevel();
          Stopwatch stopwatch = Stopwatch.createStarted(Util.TICKER);

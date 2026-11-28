@@ -378,6 +378,13 @@ public class YouerConfig {
         ParallelEntities.trackerMinParallel = getInt("performance.parallel_entities.tracker_min_parallel", 64);
         // /data and /execute store can write to players (tags follow the Modify Player Data mod)
         modify_player_data = getBoolean("gameplay.modify_player_data", false);
+        // Structure and biome searches off the main thread; answers arrive a few ticks later, so off by default
+        com.mohistmc.youer.locate.AsyncLocate.enabled = getBoolean("performance.async_locate.enabled", false);
+        com.mohistmc.youer.locate.AsyncLocate.command = getBoolean("performance.async_locate.command", true);
+        com.mohistmc.youer.locate.AsyncLocate.eyeOfEnder = getBoolean("performance.async_locate.eye_of_ender", true);
+        com.mohistmc.youer.locate.AsyncLocate.dolphins = getBoolean("performance.async_locate.dolphins", true);
+        com.mohistmc.youer.locate.AsyncLocate.threads = getInt("performance.async_locate.threads", 2);
+        com.mohistmc.youer.locate.AsyncLocate.maxQueued = getInt("performance.async_locate.max_queued", 64);
 
         player_modlist_blacklist_enable = getBoolean("player_modlist_blacklist.enable", false);
         player_modlist_blacklist_use_real_feedback = getBoolean("player_modlist_blacklist.use_real_feedback", false);

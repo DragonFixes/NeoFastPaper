@@ -202,7 +202,19 @@
          if (this.isNoAi()) {
              this.setAirSupply(this.getMaxAirSupply());
          } else {
-@@ -393,6 +_,7 @@
+@@ -377,9 +_,10 @@
+         return true;
+     }
+ 
+-    private static class DolphinSwimToTreasureGoal extends Goal {
++    private static class DolphinSwimToTreasureGoal extends Goal implements com.mohistmc.youer.locate.AsyncLocate.TreasureSearch { // Youer - async locate
+         private final Dolphin dolphin;
+         private boolean stuck;
++        private java.util.concurrent.@Nullable CompletableFuture<?> youer$locating; // Youer - async locate: the running treasure search
+ 
+         public DolphinSwimToTreasureGoal(Dolphin dolphin) {
+             this.dolphin = dolphin;
+@@ -393,11 +_,13 @@
  
          @Override
          public boolean canUse() {
@@ -210,6 +222,68 @@
              return this.dolphin.gotFish() && this.dolphin.getAirSupply() >= 100;
          }
  
+         @Override
+         public boolean canContinueToUse() {
++            if (this.youer$locating != null) return this.dolphin.getAirSupply() >= 100; // Youer - async locate: wait for the search where vanilla would have its answer already
+             BlockPos treasurePos = this.dolphin.treasurePos;
+             return treasurePos == null
+                 ? false
+@@ -413,6 +_,12 @@
+                 this.stuck = false;
+                 this.dolphin.getNavigation().stop();
+                 BlockPos dolphinPos = this.dolphin.blockPosition();
++                // Youer start - async locate
++                if (com.mohistmc.youer.locate.AsyncLocate.forDolphins()) {
++                    com.mohistmc.youer.locate.AsyncLocate.findTreasure(this, this.dolphin, level, dolphinPos);
++                    return;
++                }
++                // Youer end - async locate
+                 BlockPos treasurePos = level.findNearestMapStructure(StructureTags.DOLPHIN_LOCATED, dolphinPos, 50, false);
+                 if (treasurePos != null) {
+                     this.dolphin.treasurePos = treasurePos;
+@@ -423,8 +_,34 @@
+             }
+         }
+ 
++        // Youer start - async locate
++        @Override
++        public java.util.concurrent.@Nullable CompletableFuture<?> youer$locating() {
++            return this.youer$locating;
++        }
++
++        @Override
++        public void youer$setLocating(java.util.concurrent.@Nullable CompletableFuture<?> search) {
++            this.youer$locating = search;
++        }
++
++        @Override
++        public void youer$useTreasure(ServerLevel level, @Nullable BlockPos treasurePos) {
++            if (treasurePos != null) {
++                this.dolphin.treasurePos = treasurePos;
++                level.broadcastEntityEvent(this.dolphin, (byte)38);
++            } else {
++                this.stuck = true;
++            }
++        }
++        // Youer end - async locate
++
+         @Override
+         public void stop() {
++            if (this.youer$locating != null) { // Youer - async locate: stopped before the answer came; keep the fish for the next try
++                this.youer$locating = null; // Youer - async locate
++                return; // Youer - async locate
++            } // Youer - async locate
+             BlockPos treasurePos = this.dolphin.treasurePos;
+             if (treasurePos == null
+                 || BlockPos.containing(treasurePos.getX(), this.dolphin.getY(), treasurePos.getZ()).closerToCenterThan(this.dolphin.position(), 4.0)
+@@ -435,6 +_,7 @@
+ 
+         @Override
+         public void tick() {
++            if (this.youer$locating != null) return; // Youer - async locate: no target yet
+             if (this.dolphin.treasurePos != null) {
+                 Level level = this.dolphin.level();
+                 if (this.dolphin.closeToNextPos() || this.dolphin.getNavigation().isDone()) {
 @@ -490,7 +_,7 @@
  
          @Override

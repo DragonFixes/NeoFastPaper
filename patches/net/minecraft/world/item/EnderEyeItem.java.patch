@@ -49,6 +49,19 @@
          }
  
          return InteractionResult.SUCCESS;
+@@ -84,6 +_,12 @@
+ 
+         player.startUsingItem(hand);
+         if (level instanceof ServerLevel serverLevel) {
++            // Youer start - async locate: throw the eye once the stronghold is found, if the eye is still in hand
++            if (com.mohistmc.youer.locate.AsyncLocate.forEyeOfEnder()) {
++                com.mohistmc.youer.locate.AsyncLocate.throwEyeWhenFound(this, serverLevel, player, hand);
++                return InteractionResult.SUCCESS_SERVER;
++            }
++            // Youer end - async locate
+             BlockPos nearestMapFeature = serverLevel.findNearestMapStructure(StructureTags.EYE_OF_ENDER_LOCATED, player.blockPosition(), 100, false);
+             if (nearestMapFeature == null) {
+                 return InteractionResult.CONSUME;
 @@ -93,7 +_,11 @@
              eyeOfEnder.setItem(itemStack);
              eyeOfEnder.signalTo(Vec3.atLowerCornerOf(nearestMapFeature));
