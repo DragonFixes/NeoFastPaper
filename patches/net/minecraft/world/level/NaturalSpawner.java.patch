@@ -20,7 +20,7 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
-@@ -68,14 +_,30 @@
+@@ -68,27 +_,53 @@
      public static NaturalSpawner.SpawnState createState(
          int spawnableChunkCount, ServerLevel level, NaturalSpawner.ChunkGetter chunkGetter, LocalMobCapCalculator localMobCapCalculator
      ) {
@@ -51,8 +51,15 @@
 +                    // Paper end - Only count natural spawns
                      BlockPos pos = entity.blockPosition();
                      chunkGetter.query(ChunkPos.pack(pos), chunk -> {
++                        // Youer start - spawn cost skip: a type no spawn settings give a cost can only get null here
++                        MobSpawnSettings.MobSpawnCost mobSpawnCost = null;
++                        if (com.mohistmc.youer.perf.SpawnCosts.mayHaveCost(entity.getType())) {
                          MobSpawnSettings naturalMobSpawns = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos);
-@@ -84,11 +_,16 @@
+-                        MobSpawnSettings.MobSpawnCost mobSpawnCost = naturalMobSpawns.getMobSpawnCost(entity.getType());
++                        mobSpawnCost = naturalMobSpawns.getMobSpawnCost(entity.getType());
++                        }
++                        // Youer end - spawn cost skip
+                         if (mobSpawnCost != null) {
                              spawnPotential.addCharge(entity.blockPosition(), mobSpawnCost.charge());
                          }
  
@@ -316,7 +323,7 @@
          }
  
          return null;
-@@ -276,7 +_,7 @@
+@@ -276,12 +_,18 @@
          return nearestPlayerDistanceSqr > mob.getType().getCategory().getDespawnDistance() * mob.getType().getCategory().getDespawnDistance()
                  && mob.removeWhenFarAway(nearestPlayerDistanceSqr)
              ? false
@@ -325,6 +332,17 @@
      }
  
      private static Optional<MobSpawnSettings.SpawnerData> getRandomSpawnMobAt(
+         ServerLevel level, StructureManager structureManager, ChunkGenerator generator, MobCategory mobCategory, RandomSource random, BlockPos pos
+     ) {
++        // Youer start - spawn lazy biome: only water ambient mobs read the biome here, and the lookup is pure, so
++        // skipping it for every other category changes nothing; the random roll still comes after it
++        if (com.mohistmc.youer.perf.YouerPerf.spawnLazyBiome && mobCategory != MobCategory.WATER_AMBIENT) {
++            return mobsAt(level, structureManager, generator, mobCategory, pos).getRandom(random);
++        }
++        // Youer end - spawn lazy biome
+         Holder<Biome> biome = level.getBiome(pos);
+         return mobCategory == MobCategory.WATER_AMBIENT && biome.is(BiomeTags.REDUCED_WATER_AMBIENT_SPAWNS) && random.nextFloat() < 0.98F
+             ? Optional.empty()
 @@ -302,9 +_,14 @@
      private static WeightedList<MobSpawnSettings.SpawnerData> mobsAt(
          ServerLevel level, StructureManager structureManager, ChunkGenerator generator, MobCategory mobCategory, BlockPos pos
@@ -366,6 +384,36 @@
                                          success = true;
                                      }
                                  }
+@@ -475,8 +_,13 @@
+         private boolean canSpawn(EntityType<?> type, Level level, BlockPos testPos, ChunkAccess chunk) {
+             this.lastCheckedPos = testPos;
+             this.lastCheckedType = type;
++            // Youer start - spawn cost skip: a type no spawn settings give a cost can only get null here
++            MobSpawnSettings.MobSpawnCost mobSpawnCost = null;
++            if (com.mohistmc.youer.perf.SpawnCosts.mayHaveCost(type)) {
+             MobSpawnSettings naturalMobSpawns = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, testPos);
+-            MobSpawnSettings.MobSpawnCost mobSpawnCost = naturalMobSpawns.getMobSpawnCost(type);
++            mobSpawnCost = naturalMobSpawns.getMobSpawnCost(type);
++            }
++            // Youer end - spawn cost skip
+             if (mobSpawnCost == null) {
+                 this.lastCharge = 0.0;
+                 return true;
+@@ -495,8 +_,13 @@
+             if (pos.equals(this.lastCheckedPos) && type == this.lastCheckedType) {
+                 charge = this.lastCharge;
+             } else {
++                // Youer start - spawn cost skip: a type no spawn settings give a cost can only get null here
++                MobSpawnSettings.MobSpawnCost mobSpawnCost = null;
++                if (com.mohistmc.youer.perf.SpawnCosts.mayHaveCost(type)) {
+                 MobSpawnSettings naturalMobSpawns = mob.level().environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos);
+-                MobSpawnSettings.MobSpawnCost mobSpawnCost = naturalMobSpawns.getMobSpawnCost(type);
++                mobSpawnCost = naturalMobSpawns.getMobSpawnCost(type);
++                }
++                // Youer end - spawn cost skip
+                 if (mobSpawnCost != null) {
+                     charge = mobSpawnCost.charge();
+                 } else {
 @@ -507,7 +_,7 @@
              this.spawnPotential.addCharge(pos, charge);
              MobCategory category = type.getCategory();

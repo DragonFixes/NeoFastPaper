@@ -1,5 +1,13 @@
 --- a/net/minecraft/world/level/biome/MobSpawnSettings.java
 +++ b/net/minecraft/world/level/biome/MobSpawnSettings.java
+@@ -61,6 +_,7 @@
+     ) {
+         this.spawnsByCategory = ImmutableMap.copyOf(spawnsByCategory);
+         this.mobSpawnCosts = ImmutableMap.copyOf(mobSpawnCosts);
++        com.mohistmc.youer.perf.SpawnCosts.register(this.mobSpawnCosts.keySet()); // Youer - spawn cost skip
+     }
+ 
+     public WeightedList<MobSpawnSettings.SpawnerData> getMobsToSpawn(MobCategory category) {
 @@ -84,7 +_,32 @@
      }
  
