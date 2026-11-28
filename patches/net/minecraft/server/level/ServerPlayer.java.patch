@@ -422,7 +422,7 @@
      public void initMenu(AbstractContainerMenu container) {
          container.addSlotListener(this.containerListener);
          container.setSynchronizer(this.containerSynchronizer);
-+        container.startOpen(); // CraftBukkit - don't force startOpen until container actually opens
++        // Paper - startOpen runs in CraftEventFactory#callInventoryOpenEventWithTitle, which every menu passes through before initMenu; a second call here double-counts viewers and leaves shulker box lids open
      }
  
      public void initInventoryMenu() {
