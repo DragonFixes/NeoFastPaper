@@ -19,7 +19,7 @@ the source there, then regenerate the patches, then build:
 
 ```powershell
 .\gradlew.bat :neoforge:genPatches --offline
-.\gradlew.bat :neoforge:youerJar --no-configuration-cache   # the configuration cache fails this build
+.\gradlew.bat :neoforge:youerJar
 ```
 
 Run `.\gradlew.bat setup` first on a fresh checkout. Commit the changed
