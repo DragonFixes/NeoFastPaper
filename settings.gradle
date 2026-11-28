@@ -47,6 +47,19 @@ project(':neoforge').projectDir = file('projects/youer')
 
 include 'youerlauncher'
 
+// The bundled spark profiler (io.papermc.paper.SparksFly) is built from the DragonFixes spark fork when a
+// checkout of it is present, so its native memory and heap leak profiling ship in the server jar. The
+// directory comes from the `youer.sparkDir` Gradle property (default: the sibling Fixes\Spark checkout);
+// without a checkout the published spark-paper declared in projects/youer/build.gradle is used instead.
+def sparkDir = file(providers.gradleProperty('youer.sparkDir').getOrElse('../../Fixes/Spark'))
+if (new File(sparkDir, 'settings.gradle').exists()) {
+    includeBuild(sparkDir) {
+        dependencySubstitution {
+            substitute(module('me.lucko:spark-paper')).using(project(':spark-paper'))
+        }
+    }
+}
+
 include ':coremods'
 // Ensure a unique artifact id within JIJ that does not conflict with net.neoforged:coremods, which is
 // another external dependency.

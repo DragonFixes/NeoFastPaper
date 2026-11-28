@@ -89,6 +89,11 @@ neoDev {
 configurations {
     sparkPaper {
         transitive = false
+        // spark-paper only works as its shadow jar (relocated me.lucko.spark.paper.* classes and bundled libs);
+        // this picks that variant from the local spark fork's included build as well as from the published module
+        attributes {
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.SHADOWED))
+        }
     }
 }
 
