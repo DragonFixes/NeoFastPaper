@@ -32,6 +32,15 @@ Pick the newest file by modification time.
 `youer-*-server.jar` files there, so `deploy\` always holds just the newest
 build.
 
+## Bundled spark
+
+The spark profiler shipped as `data/spark-paper.jar` (loaded by
+`io.papermc.paper.SparksFly`) is built from the local spark fork at
+`C:\Development\Java\Fixes\Spark` when that checkout exists (Gradle
+`includeBuild` in `settings.gradle`). Point elsewhere with
+`-Pyouer.sparkDir=<path>`; without a checkout the published
+`me.lucko:spark-paper` from `projects/youer/build.gradle` is used.
+
 ## Mod compatibility
 
 Most mod crashes come from a mixin whose target a Paper or CraftBukkit patch
