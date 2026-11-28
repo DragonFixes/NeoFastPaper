@@ -13,3 +13,16 @@
      );
      public static final RegionFileVersion VERSION_DEFLATE = register(
          new RegionFileVersion(
+@@ -100,10 +_,12 @@
+     }
+ 
+     public OutputStream wrap(OutputStream is) throws IOException {
++        if (this == VERSION_DEFLATE) return com.mohistmc.youer.compression.NativeDeflate.deflating(is, this.outputWrapper::wrap); // Youer - libdeflate through FFM, same zlib format
+         return this.outputWrapper.wrap(is);
+     }
+ 
+     public InputStream wrap(InputStream is) throws IOException {
++        if (this == VERSION_DEFLATE) return com.mohistmc.youer.compression.NativeDeflate.inflating(is, this.inputWrapper::wrap); // Youer - libdeflate through FFM, same zlib format
+         return this.inputWrapper.wrap(is);
+     }
+ 

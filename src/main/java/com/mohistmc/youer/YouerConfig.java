@@ -125,6 +125,8 @@ public class YouerConfig {
     public static int backup_world_interval;
     public static int backup_world_max_backups;
     public static boolean backup_world_use_zstd;
+    public static boolean native_region_deflate;
+    public static int native_region_deflate_level;
 
     static int version;
     static Map<String, Command> commands;
@@ -346,6 +348,10 @@ public class YouerConfig {
         backup_world_interval = getInt("backup_world.interval", 3600);
         backup_world_max_backups = getInt("backup_world.max_backups", 5);
         backup_world_use_zstd = getBoolean("backup_world.use_zstd", false);
+
+        native_region_deflate = getBoolean("performance.native_region_deflate", true);
+        native_region_deflate_level = getInt("performance.native_region_deflate_level", 6);
+        com.mohistmc.youer.compression.NativeDeflate.configure(native_region_deflate, native_region_deflate_level);
 
         player_modlist_blacklist_enable = getBoolean("player_modlist_blacklist.enable", false);
         player_modlist_blacklist_use_real_feedback = getBoolean("player_modlist_blacklist.use_real_feedback", false);
