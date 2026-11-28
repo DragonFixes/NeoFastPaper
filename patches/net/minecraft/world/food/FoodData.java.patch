@@ -24,7 +24,8 @@
 +    public int foodLevel = 20;
 +    public float saturationLevel = 5.0F;
      public float exhaustionLevel;
-     private int tickTimer;
+-    private int tickTimer;
++    public int tickTimer; // Youer - modify player data: public
 +    // CraftBukkit start
 +    public int saturatedRegenRate = FoodConstants.HEALTH_TICK_COUNT_SATURATED;
 +    public int unsaturatedRegenRate = FoodConstants.HEALTH_TICK_COUNT;

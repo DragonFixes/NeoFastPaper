@@ -128,6 +128,7 @@ public class YouerConfig {
     public static int backup_world_max_backups;
     public static boolean backup_world_use_zstd;
     public static boolean native_region_deflate;
+    public static boolean modify_player_data;
     public static int native_region_deflate_level;
 
     static int version;
@@ -375,6 +376,8 @@ public class YouerConfig {
         ParallelEntities.setExtraSync(getStringList("performance.parallel_entities.sync_types", new ArrayList<>()));
         ParallelEntities.trackerEnabled = getBoolean("performance.parallel_entities.tracker", false);
         ParallelEntities.trackerMinParallel = getInt("performance.parallel_entities.tracker_min_parallel", 64);
+        // /data and /execute store can write to players (tags follow the Modify Player Data mod)
+        modify_player_data = getBoolean("gameplay.modify_player_data", false);
 
         player_modlist_blacklist_enable = getBoolean("player_modlist_blacklist.enable", false);
         player_modlist_blacklist_use_real_feedback = getBoolean("player_modlist_blacklist.use_real_feedback", false);

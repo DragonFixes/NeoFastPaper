@@ -98,7 +98,7 @@
      public final ServerPlayerGameMode gameMode;
      private final PlayerAdvancements advancements;
      private final ServerStatsCounter stats;
-@@ -252,14 +_,15 @@
+@@ -252,16 +_,17 @@
      private boolean canChatColor = true;
      private long lastActionTime = Util.getMillis();
      private @Nullable Entity camera;
@@ -114,8 +114,11 @@
 +    public String language = null; // Paper - default to null
 +    public java.util.Locale adventure$locale = java.util.Locale.US; // Paper
      private @Nullable Vec3 startingToFallPosition;
-     private @Nullable Vec3 enteredNetherPosition;
+-    private @Nullable Vec3 enteredNetherPosition;
++    public @Nullable Vec3 enteredNetherPosition; // Youer - modify player data: public
      private @Nullable Vec3 enteredLavaOnVehiclePosition;
+     private @Nullable Vec3 currentExplosionImpactPos;
+     private @Nullable Entity currentExplosionCause;
 @@ -306,6 +_,13 @@
              }
          }

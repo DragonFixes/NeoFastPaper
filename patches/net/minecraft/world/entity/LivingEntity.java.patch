@@ -59,11 +59,13 @@
  import org.jetbrains.annotations.Contract;
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
-@@ -216,17 +_,21 @@
+@@ -215,18 +_,22 @@
+     public static final float ELYTRA_HORIZONTAL_AIR_DRAG = 0.99F;
      public static final float ELYTRA_VERTICAL_AIR_DRAG = 0.98F;
      public static final float BASE_SWIM_SPEED = 0.02F;
-     private int currentImpulseContextResetGraceTime = 0;
+-    private int currentImpulseContextResetGraceTime = 0;
 -    public static final Predicate<LivingEntity> PLAYER_NOT_WEARING_DISGUISE_ITEM = livingEntity -> {
++    public int currentImpulseContextResetGraceTime = 0; // Youer - modify player data: public
 +    /// Neo: extended version of [#PLAYER_NOT_WEARING_DISGUISE_ITEM] with support for [net.neoforged.neoforge.common.extensions.IItemExtension#isGazeDisguise]
 +    public static final java.util.function.BiPredicate<LivingEntity, @org.jspecify.annotations.Nullable LivingEntity> PLAYER_NOT_WEARING_DISGUISE_ITEM_FOR_TARGET = (livingEntity, target) -> {
          if (livingEntity instanceof Player player) {

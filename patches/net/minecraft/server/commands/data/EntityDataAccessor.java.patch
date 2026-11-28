@@ -1,0 +1,15 @@
+--- a/net/minecraft/server/commands/data/EntityDataAccessor.java
++++ b/net/minecraft/server/commands/data/EntityDataAccessor.java
+@@ -35,6 +_,12 @@
+     @Override
+     public void setData(CompoundTag tag) throws CommandSyntaxException {
+         if (this.entity instanceof Player) {
++            // Youer start - modify player data
++            if (com.mohistmc.youer.YouerConfig.modify_player_data && this.entity instanceof net.minecraft.server.level.ServerPlayer player) {
++                com.mohistmc.youer.playerdata.PlayerDataEditor.apply(player, tag, LOGGER);
++                return;
++            }
++            // Youer end - modify player data
+             throw ERROR_NO_PLAYERS.create();
+         }
+ 
