@@ -56,12 +56,16 @@ public class Metrics {
         Thread.ofVirtual()
             .name("Metrics", 0)
             .factory());
-    private final String name;
+    // bStats service: https://bstats.org/plugin/server-implementation/NeoFastPaper/35728
+    public static final int SERVICE_ID = 35728;
+    private static final String METRICS_VERSION = "3.2.2";
+
+    private final int serviceId;
     private final String serverUUID;
     private final List<CustomChart> charts = new ArrayList<>();
 
-    public Metrics(String name, String serverUUID) {
-        this.name = name;
+    public Metrics(int serviceId, String serverUUID) {
+        this.serviceId = serviceId;
         this.serverUUID = serverUUID;
 
         startSubmitting();
@@ -72,7 +76,7 @@ public class Metrics {
             throw new IllegalArgumentException("Data cannot be null!");
         }
 
-        HttpsURLConnection connection = (HttpsURLConnection) URI.create("https://bStats.org/submitData/server-implementation").toURL().openConnection();
+        HttpsURLConnection connection = (HttpsURLConnection) URI.create("https://bStats.org/api/v2/data/server-implementation").toURL().openConnection();
         byte[] compressedData = compress(data.toString());
 
         connection.setRequestMethod("POST");
@@ -81,7 +85,7 @@ public class Metrics {
         connection.addRequestProperty("Content-Encoding", "gzip"); // We gzip our request
         connection.addRequestProperty("Content-Length", String.valueOf(compressedData.length));
         connection.setRequestProperty("Content-Type", "application/json"); // We send our data in JSON format
-        connection.setRequestProperty("User-Agent", "MC-Server/" + 1);
+        connection.setRequestProperty("User-Agent", "Metrics-Service/1");
 
         // Send data
         connection.setDoOutput(true);
@@ -121,10 +125,10 @@ public class Metrics {
         }, 1000 * 60 * 5, 1000 * 60 * 30, TimeUnit.MILLISECONDS);
     }
 
-    public JSONObject getPluginData() {
+    public JSONObject getServiceData() {
         JSONObject data = new JSONObject();
 
-        data.put("pluginName", name); // Append the name of the server software
+        data.put("id", serviceId); // bStats identifies the service by id, not by name
         JSONArray customCharts = new JSONArray();
         for (CustomChart customChart : charts) {
             JSONObject chart = customChart.getRequestJsonObject();
@@ -149,9 +153,8 @@ public class Metrics {
 
     private void submitData() {
         final JSONObject data = getServerData();
-        JSONArray pluginData = new JSONArray();
-        pluginData.add(getPluginData());
-        data.put("plugins", pluginData);
+        data.put("service", getServiceData());
+        data.put("metricsVersion", METRICS_VERSION);
 
         try {
             sendData(data);
@@ -295,7 +298,7 @@ public class Metrics {
             String serverUUID = config.getString("serverUuid");
 
             if (config.getBoolean("enabled", true)) {
-                Metrics metrics = new Metrics("Mohist", serverUUID);
+                Metrics metrics = new Metrics(SERVICE_ID, serverUUID);
 
                 metrics.addCustomChart(new SingleLineChart("players", () -> Bukkit.getOnlinePlayers().size()));
                 metrics.addCustomChart(new SimplePie("online_mode", () -> Bukkit.getOnlineMode() ? "online" : "offline"));
