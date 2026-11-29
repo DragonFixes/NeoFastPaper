@@ -66,8 +66,7 @@ public class Main {
             );
             System.out.println("+------------------------------------------------------+");
             System.out.println("|                                                      |");
-            System.out.println("| Patreon: https://www.patreon.com/c/mohistmc          |");
-            System.out.println("| 爱发电: https://ifdian.net/a/MohistMC                |");
+            System.out.println("| GitHub: https://github.com/DragonFixes/NeoFastPaper  |");
             System.out.println("|                                                      |");
             System.out.println("+------------------------------------------------------+");
         }
