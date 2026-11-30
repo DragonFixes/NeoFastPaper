@@ -66,6 +66,8 @@ Without `-Build`, `publish-server` takes the commit from the jar name, which is
 where HEAD was when Gradle configured and can be stale (see above). Prefer
 `-Build`, or pass `-Commit`.
 
+Jars over 90 MiB (or any with `-Direct`) skip the multipart upload: Cloudflare in front of api.drak.gg refuses bodies over 100 MB, so `publish-jar` reserves the build (`POST /api/v1/software/<project>/uploads`), PUTs the jar to the signed bucket URL it returns, then calls `.../complete`, where the API hashes the object before publishing. That path requires the master API key in `DRAKGG_API_TOKEN`.
+
 Publishing needs a WAPIC API key with `panel.software.publish` in
 `DRAKGG_API_TOKEN`. Never read or print it; ask the user to set it when it is
 missing. Published loaders are served at
