@@ -32,6 +32,47 @@ Pick the newest file by modification time.
 `neofastpaper-*-server.jar` (and old `youer-*-server.jar`) files there, so `deploy\` always holds just the newest
 build.
 
+## Loader and publishing
+
+`neofastpaper-loader/` is `neofastpaperloader.jar`, a standalone Gradle build
+(Java 8 bytecode) that downloads NeoFastPaper builds from api.drak.gg and
+launches them; see its README. It is a copy of FastPaper's `fastpaper-loader/`
+(`C:\Development\Java\ServerSoftware\FastPaper`). Product details live in
+`Brand.java`; the other classes match FastPaper's apart from the package
+(`gg.drak.neofastpaper.loader`) and the main class name (`NeoFastPaperLoader`).
+Port loader fixes between the two by copying those files.
+
+Helper scripts in `scripts\` are a `.ps1` (all logic) with a `.bat` launcher:
+
+| Script | What it does |
+|---|---|
+| `build-loader` | Builds and tests `neofastpaper-loader`, copies the jar to `deploy\loader\` |
+| `publish-jar` | Uploads a jar to `api.drak.gg` (`POST /api/v1/software/<project>/builds`); token from `DRAKGG_API_TOKEN` (process env, else the stored user/machine value), never printed |
+| `publish-server` | `publish-jar` for the server: newest `deploy\neofastpaper-*-server.jar` as project `neofastpaper`; `-Build` runs `:neoforge:youerJar` first and labels the build with HEAD |
+| `publish-loader` | `publish-jar` for the loader as project `neofastpaper-loader`, labelled with the newest commit under `neofastpaper-loader\`; `-Build` runs `build-loader` first |
+
+```powershell
+scripts\build-loader.bat                       # build + test into deploy\loader\
+scripts\build-loader.bat -Version 1.1.0 -SkipTests
+
+scripts\publish-server.bat -DryRun             # jar, SHA-256 and fields that would be sent
+scripts\publish-server.bat -Build -Force       # youerJar, then publish as the next stable build
+scripts\publish-server.bat -Channel beta -Changes "..."
+scripts\publish-loader.bat -DryRun
+scripts\publish-loader.bat -Build -Force       # build-loader, then publish
+```
+
+Without `-Build`, `publish-server` takes the commit from the jar name, which is
+where HEAD was when Gradle configured and can be stale (see above). Prefer
+`-Build`, or pass `-Commit`.
+
+Publishing needs a WAPIC API key with `panel.software.publish` in
+`DRAKGG_API_TOKEN`. Never read or print it; ask the user to set it when it is
+missing. Published loaders are served at
+`https://api.drak.gg/v1/software/server/neofastpaper/loader/latest`. The API
+lives in `C:\Development\DrakGG\DrakGGUtils`
+(`apps/wapic/src/routes/software.routes.ts`).
+
 ## Bundled spark
 
 The spark profiler shipped as `data/spark-paper.jar` (loaded by

@@ -27,6 +27,63 @@
 - Seamless plugin support from Paper/Purpur ecosystem
 - Optimized performance and stability for modded environments
 
+## 🖥️ Running a server
+
+### The loader (recommended)
+
+The easiest way to run NeoFastPaper is the **loader**, `neofastpaperloader.jar`. It is a small
+jar that keeps your server on the newest NeoFastPaper build. On every start it:
+
+- prints a report: links, your OS, CPU, RAM, Java and disk, mods, plugins, worlds and past sessions;
+- checks for Java 25 before downloading anything;
+- downloads the newest build from `api.drak.gg` when yours is out of date, and checks its SHA-256;
+- starts NeoFastPaper with tuned JVM flags, or with the flags from your own start line.
+
+If the API can't be reached, the cached build runs.
+
+**Get it** from
+[`api.drak.gg/v1/software/server/neofastpaper/loader/latest`](https://api.drak.gg/v1/software/server/neofastpaper/loader/latest),
+which always serves the newest loader. From a shell, in your server folder:
+
+```sh
+curl -L -o neofastpaperloader.jar https://api.drak.gg/v1/software/server/neofastpaper/loader/latest
+# or
+wget -O neofastpaperloader.jar https://api.drak.gg/v1/software/server/neofastpaper/loader/latest
+```
+
+```powershell
+Invoke-WebRequest https://api.drak.gg/v1/software/server/neofastpaper/loader/latest -OutFile neofastpaperloader.jar
+```
+
+**Run it** in place of the server jar:
+
+```sh
+java -Xmx8G -jar neofastpaperloader.jar nogui
+```
+
+Put mods in `mods/` and Bukkit/Paper plugins in `plugins/`, as with the server jar.
+
+**On a server panel** (Pterodactyl and similar), upload `neofastpaperloader.jar` and set it as
+the server jar. Keep your usual startup line: the loader passes its `-Xmx` and other JVM flags on
+to the server. A stop from the panel saves the world and stops the server cleanly.
+
+The first start writes `neofastpaper-loader.properties`, where you can pin a build, pick the
+`beta` channel, set the heap or add JVM flags. See
+[neofastpaper-loader/README.md](neofastpaper-loader/README.md) for every setting.
+
+### The server jar
+
+You can also run the server jar yourself. It needs Java 25:
+
+```sh
+java -Xms8G -Xmx8G -jar neofastpaper-26.3-<commit>-server.jar nogui
+```
+
+Builds are listed at
+[`api.drak.gg/v1/software/neofastpaper/builds`](https://api.drak.gg/v1/software/neofastpaper/builds),
+and the newest one downloads from
+[`api.drak.gg/v1/software/neofastpaper/latest/download`](https://api.drak.gg/v1/software/neofastpaper/latest/download).
+
 ## 📊 Progress Status
 
 ✅ **Core Integration**
