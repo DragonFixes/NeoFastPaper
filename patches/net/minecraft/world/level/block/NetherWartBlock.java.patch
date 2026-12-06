@@ -37,11 +37,11 @@
 +
 +    // Purpur start - Ability for hoe to replant nether warts
 +    @Override
-+    public void playerDestroy(final ServerLevel level, final net.minecraft.server.level.ServerPlayer player, final BlockPos pos, final BlockState state, final net.minecraft.world.level.block.entity.BlockEntity blockEntity, final ItemStack destroyedWith, boolean includeDrops, boolean dropExp) {
++    public void playerDestroy(final ServerLevel level, final net.minecraft.server.level.ServerPlayer player, final BlockPos pos, final BlockState state, final net.minecraft.world.level.block.entity.BlockEntity blockEntity, final ItemStack destroyedWith) {
 +        if (level.purpurConfig.hoeReplantsNetherWarts && destroyedWith.is(net.minecraft.tags.ItemTags.HOES)) {
 +            super.playerDestroyAndReplant(level, player, pos, state, blockEntity, destroyedWith, Items.NETHER_WART);
 +        } else {
-+            super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith, includeDrops, dropExp);
++            super.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
 +        }
 +    }
 +    // Purpur end - Ability for hoe to replant nether warts

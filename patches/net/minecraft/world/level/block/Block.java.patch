@@ -223,16 +223,16 @@
      public float getExplosionResistance() {
          return this.explosionResistance;
      }
-@@ -439,16 +_,39 @@
+@@ -439,16 +_,59 @@
          return this.defaultBlockState();
      }
  
-+    // Paper start - fix drops not preventing stats/food exhaustion
-+    @Deprecated @io.papermc.paper.annotation.DoNotUse
-+    public void playerDestroy(final ServerLevel level, final ServerPlayer player, final BlockPos pos, final BlockState state, final @Nullable BlockEntity blockEntity, final ItemStack destroyedWith) {
-+        playerDestroy(level, player, pos, state, blockEntity, destroyedWith, true, true);
-+    }
-+    // Paper end - fix drops not preventing stats/food exhaustion
++    // NeoFastPaper start - vanilla-shaped playerDestroy for mod mixins and overrides
++    // Paper's includeDrops/dropExp flags reach the vanilla 6-arg playerDestroy through this thread-local:
++    // mods override and mixin into that signature (name-only selectors match the first overload declared),
++    // so it holds the real body and stays the method every player break runs through. {includeDrops, dropExp}
++    private static final ThreadLocal<boolean[]> PAPER_PLAYER_DESTROY_FLAGS = ThreadLocal.withInitial(() -> new boolean[] { true, true });
++    // NeoFastPaper end - vanilla-shaped playerDestroy for mod mixins and overrides
 +
      public void playerDestroy(
 -        ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack destroyedWith
@@ -242,16 +242,37 @@
 +            final BlockState state,
 +            final @Nullable BlockEntity blockEntity,
 +            final ItemStack destroyedWith
-+            , final boolean includeDrops, final boolean dropExp // Paper - fix drops not preventing stats/food exhaustion
      ) {
++        // NeoFastPaper start - read and reset the flags so a nested break inside this one uses the defaults
++        final boolean[] paperFlags = PAPER_PLAYER_DESTROY_FLAGS.get();
++        final boolean includeDrops = paperFlags[0];
++        final boolean dropExp = paperFlags[1];
++        paperFlags[0] = true;
++        paperFlags[1] = true;
++        // NeoFastPaper end - read and reset the flags so a nested break inside this one uses the defaults
          player.awardStat(Stats.BLOCK_MINED.get(this));
 -        player.causeFoodExhaustion(0.005F);
 -        dropResources(state, level, pos, blockEntity, player, destroyedWith);
+-    }
 +        player.causeFoodExhaustion(0.005F, org.bukkit.event.entity.EntityExhaustionEvent.ExhaustionReason.BLOCK_MINED); // CraftBukkit - EntityExhaustionEvent
 +        if (includeDrops) { // Paper - fix drops not preventing stats/food exhaustion
 +            dropResources(state, level, pos, blockEntity, player, destroyedWith, dropExp); // Paper - Properly handle xp dropping
 +        } // Paper - fix drops not preventing stats/food exhaustion
-     }
++    }
++
++    // Paper start - fix drops not preventing stats/food exhaustion
++    public void playerDestroy(final ServerLevel level, final ServerPlayer player, final BlockPos pos, final BlockState state, final @Nullable BlockEntity blockEntity, final ItemStack destroyedWith, final boolean includeDrops, final boolean dropExp) {
++        final boolean[] paperFlags = PAPER_PLAYER_DESTROY_FLAGS.get();
++        paperFlags[0] = includeDrops;
++        paperFlags[1] = dropExp;
++        try {
++            this.playerDestroy(level, player, pos, state, blockEntity, destroyedWith);
++        } finally {
++            paperFlags[0] = true;
++            paperFlags[1] = true;
++        }
++    }
++    // Paper end - fix drops not preventing stats/food exhaustion
  
      public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity by, ItemStack itemStack) {
 -    }

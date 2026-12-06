@@ -24,7 +24,7 @@
  
 +    // Purpur start - Silk touch spawners
 +    @Override
-+    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack stack, boolean includeDrops, boolean dropExp) {
++    public void playerDestroy(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack stack) {
 +        if (level.purpurConfig.silkTouchEnabled && player.getBukkitEntity().hasPermission("purpur.drop.spawners") && isSilkTouch(level, stack)) {
 +            ItemStack item = new ItemStack(Blocks.SPAWNER.asItem());
 +
@@ -70,7 +70,7 @@
 +            }
 +            popResource(level, pos, item);
 +        }
-+        super.playerDestroy(level, player, pos, state, blockEntity, stack, includeDrops, dropExp);
++        super.playerDestroy(level, player, pos, state, blockEntity, stack);
 +    }
 +
 +    private boolean isSilkTouch(Level level, ItemStack stack) {
