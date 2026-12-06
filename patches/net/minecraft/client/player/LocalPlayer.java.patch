@@ -1,5 +1,17 @@
 --- a/net/minecraft/client/player/LocalPlayer.java
 +++ b/net/minecraft/client/player/LocalPlayer.java
+@@ -231,6 +_,11 @@
+     }
+ 
+     @Override
++    public void resetLastActionTime() {
++
++    }
++
++    @Override
+     public void tick() {
+         if (this.connection.hasClientLoaded()) {
+             this.dropSpamThrottler.tick();
 @@ -560,7 +_,16 @@
  
      @Override
@@ -45,25 +57,17 @@
      }
  
      public Portal.Transition getActivePortalLocalTransition() {
-@@ -1002,6 +_,13 @@
-     }
+@@ -999,6 +_,13 @@
  
-     @Override
-+    public boolean canGlide() {
-+        // Neo: Override canGlide for the client to check if it is connected to a neo forge server, and if not then fall back to checking the worn items.
-+        // This way when Player#tryToStartFallFlying is called, on the client, it is able to check for the vanilla components on equipped items
-+        return !this.getAbilities().flying && this.canGlide(this.connection.getConnectionType().isNeoForge());
+     public float getSpinningEffectAngle(float partialTick) {
+         return this.spinningEffectTime + partialTick * this.spinningEffectSpeed;
 +    }
 +
 +    @Override
-     public void rideTick() {
-         super.rideTick();
-         this.handsBusy = false;
-@@ -1333,4 +_,7 @@
-     public List<Identifier> getActivePostEffects() {
-         return this.postEffects;
++    public boolean canGlide() {
++        // Neo: Override canGlide for the client to check if it is connected to a NeoForge server, and if not then fall back to checking the worn items.
++        // This way when Player#tryToStartFallFlying is called, on the client, it is able to check for the vanilla components on equipped items
++        return !this.getAbilities().flying && this.canGlide(this.connection.getConnectionType().isNeoForge());
      }
-+
-+    @Override
-+    public void resetLastActionTime() {} // Purpur - Ridables
- }
+ 
+     @Override

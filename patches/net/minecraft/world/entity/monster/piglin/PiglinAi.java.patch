@@ -127,15 +127,13 @@
      }
  
      protected static void wasHurtBy(ServerLevel level, Piglin body, LivingEntity attacker) {
-@@ -647,8 +_,11 @@
-     }
+@@ -648,7 +_,10 @@
  
      public static boolean isWearingSafeArmor(LivingEntity livingEntity) {
--        for (EquipmentSlot slot : EquipmentSlotGroup.ARMOR) {
+         for (EquipmentSlot slot : EquipmentSlotGroup.ARMOR) {
 -            if (livingEntity.getItemBySlot(slot).is(ItemTags.PIGLIN_SAFE_ARMOR)) {
-+        for (EquipmentSlot equipmentSlot : EquipmentSlotGroup.ARMOR) {
-+            // Purpur start - piglins ignore gold-trimmed armor
-+            net.minecraft.world.item.ItemStack itemStack = livingEntity.getItemBySlot(equipmentSlot);
++            // Neo: let the item control whether it makes the given entity neutral
++            net.minecraft.world.item.ItemStack itemStack = livingEntity.getItemBySlot(slot);
 +            if (itemStack.is(ItemTags.PIGLIN_SAFE_ARMOR) || (livingEntity.level().purpurConfig.piglinIgnoresArmorWithGoldTrim && isWearingGoldTrim(itemStack))) {
 +                // Purpur end - piglins ignore gold-trimmed armor
                  return true;

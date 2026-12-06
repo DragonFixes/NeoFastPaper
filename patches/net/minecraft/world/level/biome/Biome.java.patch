@@ -1,6 +1,14 @@
 --- a/net/minecraft/world/level/biome/Biome.java
 +++ b/net/minecraft/world/level/biome/Biome.java
-@@ -41,9 +_,9 @@
+@@ -34,16 +_,15 @@
+ import net.minecraft.world.level.levelgen.synth.SimplexNoise;
+ import net.minecraft.world.level.material.FluidState;
+ import net.minecraft.world.level.material.Fluids;
+-import org.jspecify.annotations.Nullable;
+-
+ import net.neoforged.fml.common.asm.enumextension.IExtensibleEnum;
++import org.jspecify.annotations.Nullable;
+ 
  public final class Biome {
      public static final Codec<Biome> DIRECT_CODEC = RecordCodecBuilder.create(
          i -> i.group(

@@ -76,7 +76,7 @@
      }
  
      public static void writeLastPlayed(CompoundTag tag) {
-@@ -342,6 +_,34 @@
+@@ -342,6 +_,35 @@
      @Override
      public LevelSettings getLevelSettings() {
          return this.settings.copy();
@@ -90,6 +90,7 @@
 +    }
 +    // CraftBukkit end
 +
++	/// Neo: {@return whether the experimental warning was previously acknowledged}
 +    public boolean hasConfirmedExperimentalWarning() {
 +        return this.confirmedExperimentalWarning;
 +    }

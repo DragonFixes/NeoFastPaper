@@ -145,17 +145,18 @@
                  }
  
                  this.setDeltaMovement(this.getDeltaMovement().multiply(groundFriction, airDrag, groundFriction));
-@@ -177,8 +_,22 @@
+@@ -177,8 +_,23 @@
                  }
              }
  
 -            if (!this.level().isClientSide() && this.age >= 6000) {
 -                this.discard();
 +            ItemStack item = this.getItem();
-+            if (!this.level().isClientSide() && this.age >= lifespan) {
-+            	  // Clamping to MAX_VALUE -1 as age is a Short and going above that would produce an infinite lifespan implicitly (accidentally)
-+                this.lifespan = Mth.clamp(lifespan + net.neoforged.neoforge.event.EventHooks.onItemExpire(this), 0, Short.MAX_VALUE - 1);
-+                if (this.age >= lifespan) {
++            // Neo: use item-controlled lifespan
++            if (!this.level().isClientSide() && this.age >= this.lifespan) {
++                // Neo: clamping to MAX_VALUE -1 as age is a Short and going above that would produce an infinite lifespan implicitly (accidentally)
++                this.lifespan = Mth.clamp(this.lifespan + net.neoforged.neoforge.event.EventHooks.onItemExpire(this), 0, Short.MAX_VALUE - 1);
++                if (this.age >= this.lifespan) {
 +                    // CraftBukkit start - fire ItemDespawnEvent
 +                    if (CraftEventFactory.callItemDespawnEvent(this).isCancelled()) {
 +                        this.age = 0;
@@ -451,12 +452,13 @@
      public void setThrower(Entity thrower) {
          this.thrower = EntityReference.of(thrower);
      }
-@@ -419,7 +_,7 @@
+@@ -419,7 +_,8 @@
  
      public void makeFakeItem() {
          this.setNeverPickUp();
 -        this.age = 5999;
-+        this.age = this.despawnRate - 1; // Spigot // Paper - Alternative item-despawn-rate
++        // Neo: set age based on item-controlled lifespan
++        this.age = this.getItem().getEntityLifespan(this.level()) - 1;
      }
  
      public static float getSpin(float ageInTicks, float bobOffset) {

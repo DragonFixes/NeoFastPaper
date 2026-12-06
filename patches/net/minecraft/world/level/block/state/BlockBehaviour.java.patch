@@ -389,7 +389,7 @@
          public boolean isValidSpawn(BlockGetter level, BlockPos pos, EntityType<?> type) {
              return this.getBlock().properties.isValidSpawn.test(this.asState(), level, pos, type);
          }
-@@ -548,22 +_,26 @@
+@@ -548,22 +_,27 @@
              return this.occlusionShape;
          }
  
@@ -404,23 +404,18 @@
              return this.useShapeForLightOcclusion;
          }
  
--        public int getLightEmission() {
 +        /// @deprecated Neo: Use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#getLightEmission(BlockGetter, BlockPos)] instead
 +        @Deprecated
-+        public final int getLightEmission() {
+         public int getLightEmission() {
              return this.lightEmission;
--        }
--
--        public boolean isAir() {
+         }
+ 
+         public boolean isAir() {
 -            return this.isAir;
--        }
--
-+        } // Paper - Perf: Final for inlining
-+
-+        public final boolean isAir() { // Paper - Perf: Final for inlining
++            // Neo: let the block decide whether it should be considered air
 +            return this.getBlock().isAir((BlockState)this);
-+        }
-+
+         }
+ 
 +        /// @deprecated Neo: Use [net.neoforged.neoforge.common.extensions.IBlockStateExtension#ignitedByLava(BlockGetter, BlockPos, Direction)] instead
 +        @Deprecated
          public boolean ignitedByLava() {

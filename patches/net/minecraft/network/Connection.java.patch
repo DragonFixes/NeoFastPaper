@@ -563,7 +563,7 @@
  
      public boolean isConnected() {
          return this.channel != null && this.channel.isOpen();
-@@ -536,44 +_,75 @@
+@@ -536,34 +_,45 @@
          }
      }
  
@@ -619,11 +619,7 @@
              } else {
                  this.disconnectionHandled = true;
                  PacketListener packetListener = this.getPacketListener();
-                 PacketListener disconnectListener = packetListener != null ? packetListener : this.disconnectListener;
-                 if (disconnectListener != null) {
-                     DisconnectionDetails details = Objects.requireNonNullElseGet(
--                        this.getDisconnectionDetails(), () -> new DisconnectionDetails(Component.translatable("multiplayer.disconnect.generic"))
-+                            this.getDisconnectionDetails(), () -> new DisconnectionDetails(Component.translatable("multiplayer.disconnect.generic"))
+@@ -574,6 +_,26 @@
                      );
                      disconnectListener.onDisconnect(details);
                  }

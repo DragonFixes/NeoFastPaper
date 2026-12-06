@@ -15,7 +15,7 @@
          this.id = id;
          this.name = name;
          this.mapColor = mapColor;
-@@ -123,6 +_,31 @@
+@@ -123,6 +_,32 @@
          return this.name;
      }
  
@@ -36,6 +36,7 @@
 +        if (dyeColor != null) {
 +            return dyeColor;
 +        }
++
 +        for (DyeColor color : VALUES) {
 +            if (stack.is(color.getTag())) {
 +                return color;

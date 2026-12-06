@@ -176,20 +176,21 @@
              this.updateFluidInteraction();
          }
  
-@@ -386,7 +_,15 @@
+@@ -386,7 +_,16 @@
  
                  double scale = Math.min(0.2F + power / 15.0, 2.5);
                  int particles = (int)(150.0 * scale);
 -                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
-+                if (!onState.addLandingEffects(level, pos, onState, this, particles)) {
-+                    // CraftBukkit start - visiblity api
-+                    if (this instanceof ServerPlayer) {
-+                        level.sendParticlesSource((ServerPlayer) this, new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), false, false, x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
-+                    } else {
-+                        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
-+                    }
-+                    // CraftBukkit end
++                if (onState.addLandingEffects(level, pos, onState, this, particles)) {
++                    return;
 +                }
++                // CraftBukkit start - visiblity api
++                if (this instanceof ServerPlayer) {
++                    level.sendParticlesSource((ServerPlayer) this, new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), false, false, x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
++                } else {
++                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, onState, pos), x, y, z, particles, 0.0, 0.0, 0.0, 0.15F);
++                }
++                // CraftBukkit end
              }
          }
  

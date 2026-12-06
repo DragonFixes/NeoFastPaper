@@ -1,18 +1,18 @@
 --- a/net/minecraft/server/network/ServerStatusPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerStatusPacketListenerImpl.java
-@@ -16,6 +_,12 @@
-     private final Connection connection;
-     private boolean hasRequestedStatus;
+@@ -21,6 +_,12 @@
+         this.connection = connection;
+     }
  
-+    /// @deprecated Neo: cached status is non-functionaö
++    /// @deprecated Neo: cached status is non-functional
 +    @Deprecated(forRemoval = true, since = "26.3")
 +    public ServerStatusPacketListenerImpl(ServerStatus status, Connection connection, @org.jspecify.annotations.Nullable String statusCache) {
 +        this(status, connection);
 +    }
 +
-     public ServerStatusPacketListenerImpl(ServerStatus status, Connection connection) {
-         this.status = status;
-         this.connection = connection;
+     @Override
+     public void onDisconnect(DisconnectionDetails details) {
+     }
 @@ -36,7 +_,8 @@
              this.connection.disconnect(DISCONNECT_REASON);
          } else {

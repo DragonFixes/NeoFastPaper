@@ -285,15 +285,13 @@
      }
  
      public static boolean isPathClear(Fox fox, LivingEntity target) {
-@@ -868,6 +_,18 @@
+@@ -868,6 +_,16 @@
          @Override
          protected void breed() {
              Fox offspring = (Fox)this.animal.getBreedOffspring(this.level, this.partner);
-+            final net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent event = new net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent(animal, partner, offspring);
-+            final boolean cancelled = net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled();
-+            offspring = (Fox) event.getChild();
-+            if (cancelled) {
-+                //Reset the "inLove" state for the animals
++            var event = new net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent(this.animal, this.partner, offspring);
++            if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
++                // Neo: Reset the "inLove" state for the animals
 +                this.animal.setAge(this.animal.getPurpurBreedTime());
 +                this.partner.setAge(this.partner.getPurpurBreedTime());
 +                this.animal.resetLove();

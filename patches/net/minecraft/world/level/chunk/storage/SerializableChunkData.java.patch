@@ -20,7 +20,7 @@
  ) {
      private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec()).listOf();
      private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec()).listOf();
-@@ -106,17 +_,70 @@
+@@ -106,17 +_,68 @@
      public static final String BLOCK_LIGHT_TAG = "BlockLight";
      public static final String SKY_LIGHT_TAG = "SkyLight";
  
@@ -42,9 +42,7 @@
 +    private static final boolean JUST_CORRUPT_IT = Boolean.getBoolean("Paper.ignoreWorldDataVersion");
 +    // Paper end - Do not let the server load chunks from newer versions
 +
-+    /**
-+     * @deprecated Neo: use constructor with additional data instead
-+     */
++    /// @deprecated Neo: use constructor with additional data instead
 +    @Deprecated
 +    SerializableChunkData(
 +        PalettedContainerFactory containerFactory,

@@ -1255,10 +1255,11 @@
          if (inWater) {
              this.resetFallDistance();
              if (!this.wasTouchingWater && !this.firstTick) {
-@@ -1684,14 +_,7 @@
+@@ -1683,16 +_,8 @@
+         }
  
          this.wasTouchingWater = inWater;
-         if (this.isPushedByFluid()) {
+-        if (this.isPushedByFluid()) {
 -            if (inWater) {
 -                this.fluidInteraction.applyCurrentTo(FluidTags.WATER, this, 0.014);
 -            }
@@ -1267,10 +1268,12 @@
 -                double lavaFlowScale = this.level.environmentAttributes().getDimensionValue(EnvironmentAttributes.FAST_LAVA) ? 0.007 : 0.0023333333333333335;
 -                this.fluidInteraction.applyCurrentTo(FluidTags.LAVA, this, lavaFlowScale);
 -            }
-+            this.fluidInteraction.applyCurrentTo(this);
-         }
+-        }
++        // Neo: unconditionally apply current
++        this.fluidInteraction.applyCurrentTo(this);
  
          return inAnyFluid;
+     }
 @@ -1740,12 +_,17 @@
      }
  
