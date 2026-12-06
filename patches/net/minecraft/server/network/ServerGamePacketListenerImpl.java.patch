@@ -702,7 +702,12 @@
              this.player.sendSystemMessage(Component.translatable("advMode.notAllowed"));
          } else {
              BaseCommandBlock commandBlock = packet.getCommandBlock(this.player.level());
-@@ -716,13 +_,14 @@
+@@ -712,20 +_,23 @@
+         ServerLevel level = this.player.level();
+         PacketUtils.ensureRunningOnSameThread(packet, this, level);
+         BlockPos pos = packet.pos();
++        this.setPickItemContext(pos, null, packet.includeData()); // NeoFastPaper - Paper's PlayerPickItemEvent context
+         if (this.player.isWithinBlockInteractionRange(pos, 1.0)) {
              if (level.isLoaded(pos)) {
                  BlockState blockState = level.getBlockState(pos);
                  boolean includeData = this.player.hasInfiniteMaterials() && packet.includeData();
@@ -716,25 +721,49 @@
                      }
  
 -                    this.tryPickItem(itemStack);
-+                    this.tryPickItem(itemStack, pos, null, packet.includeData()); // Paper - Extend PlayerPickItemEvent API
++                    this.tryPickItem(itemStack); // Paper - Extend PlayerPickItemEvent API // NeoFastPaper - context set above
                  }
              }
          }
-@@ -749,7 +_,7 @@
++        this.setPickItemContext(null, null, false); // NeoFastPaper
+     }
+ 
+     private static void addBlockDataToItem(BlockState blockState, ServerLevel level, BlockPos pos, ItemStack itemStack) {
+@@ -746,34 +_,71 @@
+         ServerLevel level = this.player.level();
+         PacketUtils.ensureRunningOnSameThread(packet, this, level);
+         Entity entity = level.getEntityOrPart(packet.id());
++        this.setPickItemContext(null, entity, packet.includeData()); // NeoFastPaper - Paper's PlayerPickItemEvent context
          if (entity != null && this.player.isWithinEntityInteractionRange(entity, 3.0)) {
              ItemStack itemStack = entity.getPickResult();
              if (itemStack != null && !itemStack.isEmpty()) {
 -                this.tryPickItem(itemStack);
-+                this.tryPickItem(itemStack, null, entity, packet.includeData()); // Paper - Extend PlayerPickItemEvent API
++                this.tryPickItem(itemStack); // Paper - Extend PlayerPickItemEvent API // NeoFastPaper - context set above
              }
  
              if (packet.includeData() && this.player.canUseGameMasterBlocks() && entity instanceof Avatar avatar) {
-@@ -758,22 +_,36 @@
+                 FetchProfileCommand.printForAvatar(this.player.createCommandSourceStack(), avatar);
+             }
          }
-     }
+-    }
++        this.setPickItemContext(null, null, false); // NeoFastPaper
++    }
++
++    // NeoFastPaper start - Paper's pick context in fields
++    // Mods shadow and call the vanilla tryPickItem(ItemStack) (Architectury picks its own item from inside the
++    // pick handlers), so it keeps that signature; the handlers store the block or entity being picked here first.
++    private @Nullable BlockPos pickItemBlockPos;
++    private @Nullable Entity pickItemEntity;
++    private boolean pickItemIncludeData;
++
++    private void setPickItemContext(final @Nullable BlockPos blockPos, final @Nullable Entity entity, final boolean includeData) {
++        this.pickItemBlockPos = blockPos;
++        this.pickItemEntity = entity;
++        this.pickItemIncludeData = includeData;
++    }
++    // NeoFastPaper end - Paper's pick context in fields
  
--    private void tryPickItem(ItemStack itemStack) {
-+    private void tryPickItem(ItemStack itemStack, @Nullable BlockPos blockPos, @Nullable Entity entity, boolean includeData) { // Paper - Extend PlayerPickItemEvent API
+     private void tryPickItem(ItemStack itemStack) {
          if (itemStack.isItemEnabled(this.player.level().enabledFeatures())) {
              Inventory inventory = this.player.getInventory();
              int slotWithExistingItem = inventory.findSlotMatchingItem(itemStack);
@@ -742,28 +771,35 @@
 -                if (Inventory.isHotbarSlot(slotWithExistingItem)) {
 -                    inventory.setSelectedSlot(slotWithExistingItem);
 +            // Paper start - Add PlayerPickItemEvent
-+            final org.bukkit.inventory.ItemStack bukkitItem = CraftItemStack.asBukkitCopy(itemStack);
++            final BlockPos blockPos = this.pickItemBlockPos; // NeoFastPaper
++            final Entity entity = this.pickItemEntity; // NeoFastPaper
++            final boolean includeData = this.pickItemIncludeData; // NeoFastPaper
 +            final int sourceSlot = slotWithExistingItem;
-+            final int targetSlot = Inventory.isHotbarSlot(sourceSlot) ? sourceSlot : inventory.getSuitableHotbarSlot();
-+            final org.bukkit.entity.Player bukkitPlayer = this.player.getBukkitEntity();
-+            final io.papermc.paper.event.player.PlayerPickItemEvent event = entity != null
-+                    ? new io.papermc.paper.event.player.PlayerPickEntityEvent(bukkitPlayer, entity.getBukkitEntity(), bukkitItem, includeData, targetSlot, sourceSlot)
-+                    : new io.papermc.paper.event.player.PlayerPickBlockEvent(bukkitPlayer, org.bukkit.craftbukkit.block.CraftBlock.at(this.player.level(), blockPos), bukkitItem, includeData, targetSlot, sourceSlot);
-+            if (!event.callEvent()) {
-+                return;
++            int targetSlot = Inventory.isHotbarSlot(sourceSlot) ? sourceSlot : inventory.getSuitableHotbarSlot();
++            // NeoFastPaper - a pick made outside the pick handlers has no block or entity, so no event fires for it
++            if (entity != null || blockPos != null) {
++                final org.bukkit.inventory.ItemStack bukkitItem = CraftItemStack.asBukkitCopy(itemStack);
++                final org.bukkit.entity.Player bukkitPlayer = this.player.getBukkitEntity();
++                final io.papermc.paper.event.player.PlayerPickItemEvent event = entity != null
++                        ? new io.papermc.paper.event.player.PlayerPickEntityEvent(bukkitPlayer, entity.getBukkitEntity(), bukkitItem, includeData, targetSlot, sourceSlot)
++                        : new io.papermc.paper.event.player.PlayerPickBlockEvent(bukkitPlayer, org.bukkit.craftbukkit.block.CraftBlock.at(this.player.level(), blockPos), bukkitItem, includeData, targetSlot, sourceSlot);
++                if (!event.callEvent()) {
++                    return;
++                }
++                slotWithExistingItem = event.getSourceSlot();
++                targetSlot = event.getTargetSlot();
 +            }
-+            slotWithExistingItem = event.getSourceSlot();
 +            // Paper end - Add PlayerPickItemEvent
 +            if (slotWithExistingItem != Inventory.NOT_FOUND_INDEX) {
-+                if (Inventory.isHotbarSlot(slotWithExistingItem) && Inventory.isHotbarSlot(event.getTargetSlot())) { // Paper - Add PlayerPickItemEvent
-+                    inventory.setSelectedSlot(event.getTargetSlot()); // Paper - Add PlayerPickItemEvent
++                if (Inventory.isHotbarSlot(slotWithExistingItem) && Inventory.isHotbarSlot(targetSlot)) { // Paper - Add PlayerPickItemEvent
++                    inventory.setSelectedSlot(targetSlot); // Paper - Add PlayerPickItemEvent
                  } else {
 -                    inventory.pickSlot(slotWithExistingItem);
-+                    inventory.pickSlot(slotWithExistingItem, event.getTargetSlot()); // Paper - Add PlayerPickItemEvent
++                    inventory.pickSlot(slotWithExistingItem, targetSlot); // Paper - Add PlayerPickItemEvent
                  }
              } else if (this.player.hasInfiniteMaterials()) {
 -                inventory.addAndPickItem(itemStack);
-+                inventory.addAndPickItem(itemStack, event.getTargetSlot()); // Paper - Add PlayerPickItemEvent
++                inventory.addAndPickItem(itemStack, targetSlot); // Paper - Add PlayerPickItemEvent
              }
  
              this.send(new ClientboundSetHeldSlotPacket(inventory.getSelectedSlot()));
