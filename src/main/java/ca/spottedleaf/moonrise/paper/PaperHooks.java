@@ -265,12 +265,12 @@ public final class PaperHooks extends BaseChunkSystemHooks implements PlatformHo
 
     @Override
     public boolean hasMainChunkLoadHook() {
-        return false;
+        return true; // NeoForge's ChunkDataEvent.Load fires on the main thread for every chunk read from disk
     }
 
     @Override
-    public void mainChunkLoad(final ChunkAccess chunk, final SerializableChunkData chunkData) {
-        NeoForge.EVENT_BUS.post(new ChunkDataEvent.Load(chunk, chunkData));
+    public void mainChunkLoad(final ServerLevel world, final ChunkAccess chunk, final SerializableChunkData chunkData) {
+        world.getChunkSource().chunkMap.postChunkDataLoad(chunk, chunkData);
     }
 
     @Override

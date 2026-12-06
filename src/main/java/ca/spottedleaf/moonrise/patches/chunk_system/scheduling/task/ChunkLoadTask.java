@@ -366,7 +366,7 @@ public final class ChunkLoadTask extends ChunkProgressionTask {
 
         @Override
         protected TaskResult<ChunkAccess, Throwable> runOnMain(final ReadChunk data, final Throwable throwable) {
-            PlatformHooks.get().mainChunkLoad(data.protoChunk(), data.chunkData());
+            PlatformHooks.get().mainChunkLoad(this.world, data.protoChunk(), data.chunkData());
 
             return new TaskResult<>(data.protoChunk(), null);
         }

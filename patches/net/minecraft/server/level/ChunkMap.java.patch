@@ -414,7 +414,7 @@
      }
  
      protected void tick(BooleanSupplier haveTime) {
-@@ -456,122 +_,28 @@
+@@ -456,122 +_,41 @@
      }
  
      public boolean hasWork() {
@@ -513,9 +513,24 @@
 -        this.visibleChunkMap = this.updatingChunkMap.clone();
 -        this.modified = false;
 -        return true;
+-    }
+-
 +        throw new UnsupportedOperationException(); // Paper - rewrite chunk system
-     }
- 
++    }
++
++    // NeoFastPaper start - ChunkDataEvent.Load for Moonrise's chunk loading
++    /// Posts NeoForge's [net.neoforged.neoforge.event.level.ChunkDataEvent.Load] for a chunk Moonrise read from disk.
++    public void postChunkDataLoad(final ChunkAccess chunk, final net.minecraft.world.level.chunk.storage.SerializableChunkData chunkData) {
++        this.lambda$scheduleChunkLoad$3(chunk, chunkData);
++    }
++
++    // Named after the vanilla scheduleChunkLoad lambda that posts this event: Moonrise reads chunks outside
++    // scheduleChunkLoad, and mods inject into the post call in a method of this name (Architectury attaches
++    // the level to the event there).
++    private void lambda$scheduleChunkLoad$3(final ChunkAccess chunk, final net.minecraft.world.level.chunk.storage.SerializableChunkData chunkData) {
++        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.ChunkDataEvent.Load(chunk, chunkData));
++    }
++    // NeoFastPaper end - ChunkDataEvent.Load for Moonrise's chunk loading
      private CompletableFuture<ChunkAccess> scheduleChunkLoad(ChunkPos pos) {
 -        CompletableFuture<Optional<SerializableChunkData>> chunkDataFuture = this.readChunk(pos).thenApplyAsync(chunkData -> chunkData.map(tag -> {
 -            SerializableChunkData parsedData = SerializableChunkData.parse(this.level, this.level.palettedContainerFactory(), tag);

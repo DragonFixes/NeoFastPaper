@@ -103,7 +103,7 @@ public interface PlatformHooks extends ChunkSystemHooks {
 
     public boolean hasMainChunkLoadHook();
 
-    public void mainChunkLoad(final ChunkAccess chunk, final SerializableChunkData chunkData);
+    public void mainChunkLoad(final net.minecraft.server.level.ServerLevel world, final ChunkAccess chunk, final SerializableChunkData chunkData);
 
     public List<Entity> modifySavedEntities(final ServerLevel world, final int chunkX, final int chunkZ, final List<Entity> entities);
 
