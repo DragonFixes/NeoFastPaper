@@ -502,7 +502,7 @@
      }
  
      public boolean removeTag(String tag) {
-@@ -411,12 +_,18 @@
+@@ -411,12 +_,35 @@
      }
  
      public void kill(ServerLevel level) {
@@ -511,10 +511,27 @@
          this.gameEvent(GameEvent.ENTITY_DIE);
      }
  
++    // NeoFastPaper start - remove cause for vanilla discard() calls
++    // Lets a call site keep vanilla's discard() call, which mods inject into, and still report a Bukkit remove cause.
++    private static final ThreadLocal<org.bukkit.event.entity.EntityRemoveEvent.@Nullable Cause> PENDING_DISCARD_CAUSE = new ThreadLocal<>();
++
++    /// Sets the Bukkit remove cause the next discard() call on this thread reports; the call site clears it
++    /// with [#clearPendingDiscardCause] in a finally block.
++    public static void setPendingDiscardCause(final org.bukkit.event.entity.EntityRemoveEvent.Cause cause) {
++        PENDING_DISCARD_CAUSE.set(cause);
++    }
++
++    public static void clearPendingDiscardCause() {
++        PENDING_DISCARD_CAUSE.remove();
++    }
++    // NeoFastPaper end - remove cause for vanilla discard() calls
++
      public final void discard() {
 -        this.remove(Entity.RemovalReason.DISCARDED);
 +        // CraftBukkit start - add Bukkit remove cause
-+        this.discard(null);
++        final org.bukkit.event.entity.EntityRemoveEvent.Cause cause = PENDING_DISCARD_CAUSE.get(); // NeoFastPaper
++        if (cause != null) PENDING_DISCARD_CAUSE.remove(); // NeoFastPaper - a discard nested in this one gets no cause
++        this.discard(cause);
 +    }
 +
 +    public final void discard(org.bukkit.event.entity.EntityRemoveEvent.@Nullable Cause cause) {

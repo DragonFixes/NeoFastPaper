@@ -204,7 +204,7 @@
          List<ExperienceOrb> orbs = level.getEntities(EntityTypeTest.forClass(ExperienceOrb.class), box, orbx -> canMerge(orbx, id, value));
          if (!orbs.isEmpty()) {
              ExperienceOrb orb = orbs.get(0);
-@@ -222,13 +_,18 @@
+@@ -222,13 +_,26 @@
      }
  
      private static boolean canMerge(ExperienceOrb orb, int id, int value) {
@@ -221,7 +221,15 @@
          this.count = this.count + orb.count;
          this.age = Math.min(this.age, orb.age);
 -        orb.discard();
-+        orb.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.MERGE); // CraftBukkit - add Bukkit remove cause
++        // CraftBukkit start - add Bukkit remove cause
++        // NeoFastPaper - the cause rides a thread-local so the vanilla orb.discard() call, which mods redirect, stays here
++        Entity.setPendingDiscardCause(org.bukkit.event.entity.EntityRemoveEvent.Cause.MERGE);
++        try {
++            orb.discard();
++        } finally {
++            Entity.clearPendingDiscardCause();
++        }
++        // CraftBukkit end
      }
  
      private void setUnderwaterMovement() {
