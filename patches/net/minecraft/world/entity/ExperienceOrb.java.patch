@@ -242,7 +242,7 @@
          }
  
          return true;
-@@ -280,31 +_,52 @@
+@@ -280,31 +_,58 @@
      public void playerTouch(Player player) {
          if (player instanceof ServerPlayer serverPlayer) {
              if (player.takeXpDelay == 0) {
@@ -274,8 +274,14 @@
  
      private int repairPlayerItems(ServerPlayer player, int amount) {
 -        Optional<EnchantedItemInUse> selected = EnchantmentHelper.getRandomItemWith(EnchantmentEffectComponents.REPAIR_WITH_XP, player, ItemStack::isDamaged);
-+        Optional<EnchantedItemInUse> selected = level().purpurConfig.useBetterMending ? EnchantmentHelper.getMostDamagedItemWith(EnchantmentEffectComponents.REPAIR_WITH_XP, player) :EnchantmentHelper.getRandomItemWith(// Purpur - Add option to mend the most damaged equipment first
++        Optional<EnchantedItemInUse> selected = EnchantmentHelper.getRandomItemWith(
 +                EnchantmentEffectComponents.REPAIR_WITH_XP, player, ItemStack::isDamaged);
++        // Purpur start - Add option to mend the most damaged equipment first
++        // NeoFastPaper - applied after the vanilla assignment, which mods capture straight after the call
++        if (level().purpurConfig.useBetterMending) {
++            selected = EnchantmentHelper.getMostDamagedItemWith(EnchantmentEffectComponents.REPAIR_WITH_XP, player);
++        }
++        // Purpur end - Add option to mend the most damaged equipment first
          if (selected.isPresent()) {
              ItemStack itemStack = selected.get().itemStack();
 -            int toRepairFromXpAmount = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.level(), itemStack, amount);
