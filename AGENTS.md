@@ -94,6 +94,17 @@ state through a thread-local or a field, and declare the vanilla member first,
 because name-only mixin selectors match the first one. Check the result with
 `javap -c` on `projects/youer/build/classes` before booting.
 
+When patching for a specific mod, keep in mind that mods which only make sense
+on plain NeoForge can be auto-removed instead: optimizers or fixes that
+duplicate what Paper already does (Lithium, C2ME, ScalableLux, ServerCore), or
+debug tools for code Paper replaced. Add the mod's class to `MOD_BLACKLIST` in
+`youerlauncher/src/main/java/com/mohistmc/launcher/youer/feature/AutoDeleteMods.java`
+with a reason; the launcher moves matching jars to `delete/mods/` on start.
+Patch NeoFastPaper when the mod adds content or behaviour players would miss.
+A mod can also switch off parts of another mod declaratively, as the
+`ferritecore:disabled_options` entry in `src/main/templates/neoforge.mods.toml`
+does for FerriteCore's FastMap.
+
 ## Testing
 
 **Do not test changes manually unless the user asks for a test in that
