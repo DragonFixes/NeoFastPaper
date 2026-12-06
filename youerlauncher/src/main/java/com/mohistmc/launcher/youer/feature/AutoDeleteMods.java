@@ -54,6 +54,7 @@ public class AutoDeleteMods {
         //put("carpet.CarpetServer", DeletionReason.DUPLICATE_FEATURE);
         put("com.axalotl.async.neoforge.AsyncNeoForge", DeletionReason.DUPLICATE_FEATURE);
         put("com.ishland.c2me.C2MEMod", DeletionReason.DUPLICATE_FEATURE);
+        put("com.ishland.uwrad.TheMixinPlugin", DeletionReason.DUPLICATE_FEATURE); // checks the world random Paper replaces; its Level redirect cannot apply
         put("me.lucko.spark.neoforge.NeoForgeSparkMod", DeletionReason.DUPLICATE_FEATURE); // spark ships built in through spark-paper
         put("com.smoothchunk.SmoothchunkMod", DeletionReason.DUPLICATE_FEATURE); // chunk saving is Paper's chunk system; its ChunkMap mixin cannot apply
         put("com.github.mahmudindev.mcmod.dimensionfixer.neoforge.DimensionFixerNeoForge", DeletionReason.DUPLICATE_FEATURE);
