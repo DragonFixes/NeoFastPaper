@@ -25,7 +25,7 @@
          if (placementState == null) {
              return InteractionResult.FAIL;
          }
-@@ -84,23 +_,60 @@
+@@ -84,23 +_,61 @@
          Player player = updatedPlaceContext.getPlayer();
          ItemStack itemStack = updatedPlaceContext.getItemInHand();
          BlockState placedState = level.getBlockState(pos);
@@ -37,7 +37,8 @@
 +            placedState = this.updateBlockStateFromTag(pos, level, itemStack, placedState);
 +            // Paper start - Reset placed block on exception
 +            try {
-+                boolean updatedBlockEntity = this.updateCustomBlockEntityTag(pos, level, player, itemStack, placedState);
++                final boolean vanillaUpdatedBlockEntity = updateCustomBlockEntityTag(level, player, pos, itemStack); // NeoFastPaper - the vanilla call, which mods inject into
++                boolean updatedBlockEntity = this.afterUpdateCustomBlockEntityTag(pos, level, player, itemStack, placedState, vanillaUpdatedBlockEntity); // Purpur
 +                context = context.andThen(c -> c.updatedBlockEntity(updatedBlockEntity))::apply; // track whether the block entity got updated or not
 +                updateBlockEntityComponents(level, pos, itemStack);
 +            } catch (Exception ex) {
@@ -98,9 +99,9 @@
          }
      }
  
-+    protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player, ItemStack itemStack, BlockState placedState) {
++    /// Purpur: runs after the vanilla block entity tag update in [#place]; handled is its result.
++    protected boolean afterUpdateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player, ItemStack itemStack, BlockState placedState, boolean handled) {
 +        // Purpur start - Persistent BlockEntity Lore and DisplayName
-+        boolean handled = updateCustomBlockEntityTag(level, player, pos, itemStack);
 +        if (level.purpurConfig.persistentTileEntityLore) {
 +            BlockEntity blockEntity1 = level.getBlockEntity(pos);
 +            if (blockEntity1 != null) {

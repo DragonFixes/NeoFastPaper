@@ -23,8 +23,8 @@ public class SpawnerItem extends BlockItem {
     }
 
     @Override
-    protected boolean updateCustomBlockEntityTag(final BlockPos pos, final Level level, final @Nullable Player player, final ItemStack itemStack, final BlockState placedState) {
-        boolean handled = super.updateCustomBlockEntityTag(pos, level, player, itemStack, placedState);
+    protected boolean afterUpdateCustomBlockEntityTag(final BlockPos pos, final Level level, final @Nullable Player player, final ItemStack itemStack, final BlockState placedState, final boolean vanillaHandled) {
+        boolean handled = super.afterUpdateCustomBlockEntityTag(pos, level, player, itemStack, placedState, vanillaHandled);
         if (level.purpurConfig.silkTouchEnabled && player.getBukkitEntity().hasPermission("purpur.place.spawners")) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof SpawnerBlockEntity spawner) {
