@@ -24,7 +24,7 @@
  
      public CampfireBlockEntity(BlockPos worldPosition, BlockState blockState) {
          super(BlockEntityTypes.CAMPFIRE, worldPosition, blockState);
-@@ -63,12 +_,42 @@
+@@ -63,11 +_,35 @@
              ItemStack itemStack = entity.items.get(slot);
              if (!itemStack.isEmpty()) {
                  changed = true;
@@ -40,7 +40,6 @@
 +                    ItemStack result = recipe.map(r -> r.value().assemble(input)).orElse(itemStack);
 +                    // Paper end - add recipe to cook events
                      if (result.isItemEnabled(level.enabledFeatures())) {
--                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), result);
 +                        // CraftBukkit start - fire BlockCookEvent
 +                        org.bukkit.inventory.ItemStack source = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack);
 +                        org.bukkit.inventory.ItemStack apiResult = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(result);
@@ -59,17 +58,10 @@
 +                        apiResult = blockCookEvent.getResult();
 +                        result = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(apiResult);
 +                        // CraftBukkit end
-+                        // Paper start - Fix item locations dropped from campfires
-+                        double deviation = 0.05F * RandomSource.GAUSSIAN_SPREAD_FACTOR;
-+                        while (!result.isEmpty()) {
-+                            net.minecraft.world.entity.item.ItemEntity droppedItem = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, result.split(level.getRandom().nextInt(21) + 10));
-+                            droppedItem.setDeltaMovement(level.getRandom().triangle(0.0, deviation), level.getRandom().triangle(0.2, deviation), level.getRandom().triangle(0.0, deviation));
-+                            level.addFreshEntity(droppedItem);
-+                        }
-+                        // Paper end - Fix item locations dropped from campfires
++                        // NeoFastPaper - vanilla drop call, which mods inject into; Paper's centred-drop tweak is not applied here
+                         Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), result);
                          entity.items.set(slot, ItemStack.EMPTY);
                          level.sendBlockUpdated(pos, state, state, 3);
-                         level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(state));
 @@ -141,6 +_,16 @@
                  cookingTimes -> System.arraycopy(cookingTimes, 0, this.cookingTime, 0, Math.min(this.cookingTime.length, cookingTimes.length)),
                  () -> Arrays.fill(this.cookingTime, 0)

@@ -2209,7 +2209,7 @@
                  this.setSharedFlag(7, false);
                  return;
              }
-@@ -3171,8 +_,20 @@
+@@ -3171,8 +_,25 @@
                  int freeFallInterval = checkFallFlyTicks / 10;
                  if (freeFallInterval % 2 == 0) {
                      List<EquipmentSlot> slotsWithGliders = EquipmentSlot.VALUES.stream().filter(slot -> canGlideUsing(this.getItemBySlot(slot), slot)).toList();
@@ -2225,7 +2225,12 @@
 +                            damage *= (int) speed;
 +                        }
 +                    }
-+                    this.getItemBySlot(slotToDamage).hurtAndBreak(damage, this, slotToDamage);
++                    // NeoFastPaper start - damage through NeoForge's per-item glide hook, one point per call, so modded gliders and mod injectors see it
++                    ItemStack glider = this.getItemBySlot(slotToDamage);
++                    for (int i = 0; i < damage && !glider.isEmpty(); i++) {
++                        glider.onGlideDamage(this, slotToDamage);
++                    }
++                    // NeoFastPaper end - damage through NeoForge's per-item glide hook, one point per call, so modded gliders and mod injectors see it
 +                    // Purpur end - Implement elytra settings
 +					}
                  }
