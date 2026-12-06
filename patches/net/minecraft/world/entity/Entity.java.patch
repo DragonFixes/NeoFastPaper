@@ -1434,19 +1434,33 @@
          return true;
      }
  
-@@ -2106,15 +_,36 @@
+@@ -2106,15 +_,50 @@
          return this.isPassenger() ? false : this.saveAsPassenger(output);
      }
  
 -    public void saveWithoutId(ValueOutput output) {
-+    public void saveWithoutId(final ValueOutput output) {
-+        // CraftBukkit start - allow excluding certain data when saving
-+        // Paper start - Raw entity serialization API
-+        this.saveWithoutId(output, true, false, false);
-+    }
++    // NeoFastPaper start - vanilla-shaped saveWithoutId for mod mixins and overrides
++    // CraftBukkit's includeAll and Paper's includeNonSaveable/forceSerialization reach the vanilla
++    // saveWithoutId(ValueOutput) through this per-thread state: mods override and mixin into the vanilla
++    // signatures (name-only selectors match the first overload declared), so saveWithoutId(ValueOutput)
++    // holds the real body and calls the vanilla addAdditionalSaveData(ValueOutput). The flags stay set for
++    // the whole save so overrides such as Bee's can read includeAll; null means the vanilla defaults.
++    private record PaperSaveFlags(boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {}
++    private static final PaperSaveFlags DEFAULT_SAVE_FLAGS = new PaperSaveFlags(true, false, false);
++    private static final ThreadLocal<@Nullable PaperSaveFlags> PAPER_SAVE_FLAGS = new ThreadLocal<>();
 +
-+    public void saveWithoutId(final ValueOutput output, final boolean includeAll, final boolean includeNonSaveable, final boolean forceSerialization) {
-+        // Paper end - Raw entity serialization API
++    /// Whether the save running on this thread includes all data (CraftBukkit's includeAll).
++    protected static boolean saveIncludesAll() {
++        final PaperSaveFlags flags = PAPER_SAVE_FLAGS.get();
++        return flags == null || flags.includeAll();
++    }
++    // NeoFastPaper end - vanilla-shaped saveWithoutId for mod mixins and overrides
++
++    public void saveWithoutId(final ValueOutput output) {
++        final PaperSaveFlags paperFlags = java.util.Objects.requireNonNullElse(PAPER_SAVE_FLAGS.get(), DEFAULT_SAVE_FLAGS); // NeoFastPaper
++        final boolean includeAll = paperFlags.includeAll(); // CraftBukkit - allow excluding certain data when saving
++        final boolean includeNonSaveable = paperFlags.includeNonSaveable(); // Paper - Raw entity serialization API
++        final boolean forceSerialization = paperFlags.forceSerialization(); // Paper - Raw entity serialization API
          try {
 -            if (this.vehicle != null) {
 -                output.store("Pos", Vec3.CODEC, new Vec3(this.vehicle.getX(), this.getY(), this.vehicle.getZ()));
@@ -1519,7 +1533,7 @@
 +            }
 +            output.storeNullable("NeoForgeData", net.minecraft.nbt.CompoundTag.CODEC, this.persistentData);
 +
-+            this.addAdditionalSaveData(output, includeAll); // CraftBukkit - pass on includeAll
++            this.addAdditionalSaveData(output); // CraftBukkit - includeAll is read through saveIncludesAll() // NeoFastPaper
              if (this.isVehicle()) {
                  ValueOutput.ValueOutputList passengersList = output.childrenList("Passengers");
  
@@ -1530,7 +1544,7 @@
                          passengersList.discardLast();
                      }
                  }
-@@ -2176,8 +_,41 @@
+@@ -2176,13 +_,57 @@
                      output.discard("Passengers");
                  }
              }
@@ -1574,6 +1588,22 @@
              CrashReportCategory category = report.addCategory("Entity being saved");
              this.fillCrashReportCategory(category);
              throw new ReportedException(report);
+         }
+     }
++    // Paper start - Raw entity serialization API
++    public void saveWithoutId(final ValueOutput output, final boolean includeAll, final boolean includeNonSaveable, final boolean forceSerialization) {
++        final PaperSaveFlags previous = PAPER_SAVE_FLAGS.get(); // NeoFastPaper - passengers save inside their vehicle's save
++        PAPER_SAVE_FLAGS.set(new PaperSaveFlags(includeAll, includeNonSaveable, forceSerialization));
++        try {
++            this.saveWithoutId(output);
++        } finally {
++            PAPER_SAVE_FLAGS.set(previous);
++        }
++    }
++    // Paper end - Raw entity serialization API
+ 
+     public void load(ValueInput input) {
+         try {
 @@ -2225,12 +_,29 @@
                  this.setGlowingTag(input.getBooleanOr("Glowing", false));
                  this.setTicksFrozen(input.getIntOr("TicksFrozen", 0));
@@ -1675,13 +1705,22 @@
              return null;
          }
  
-@@ -2267,6 +_,12 @@
+@@ -2267,6 +_,21 @@
          return typeId.identifier().toString();
      }
  
 +    // CraftBukkit start - allow excluding certain data when saving
 +    protected void addAdditionalSaveData(ValueOutput output, boolean includeAll) {
-+        addAdditionalSaveData(output);
++        // NeoFastPaper start - includeAll reaches the vanilla addAdditionalSaveData through saveIncludesAll()
++        final PaperSaveFlags previous = PAPER_SAVE_FLAGS.get();
++        final PaperSaveFlags base = java.util.Objects.requireNonNullElse(previous, DEFAULT_SAVE_FLAGS);
++        PAPER_SAVE_FLAGS.set(new PaperSaveFlags(includeAll, base.includeNonSaveable(), base.forceSerialization()));
++        try {
++            this.addAdditionalSaveData(output);
++        } finally {
++            PAPER_SAVE_FLAGS.set(previous);
++        }
++        // NeoFastPaper end - includeAll reaches the vanilla addAdditionalSaveData through saveIncludesAll()
 +    }
 +    // CraftBukkit end
 +

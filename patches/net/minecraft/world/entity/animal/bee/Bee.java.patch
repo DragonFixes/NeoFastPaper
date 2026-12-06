@@ -166,17 +166,11 @@
          this.targetSelector.addGoal(1, new Bee.BeeHurtByOtherGoal(this).setAlertOthers());
          this.targetSelector.addGoal(2, new Bee.BeeBecomeAngryTargetGoal(this));
          this.targetSelector.addGoal(3, new ResetUniversalAngerTargetGoal<>(this, true));
-@@ -197,9 +_,24 @@
+@@ -197,9 +_,18 @@
  
      @Override
      protected void addAdditionalSaveData(ValueOutput output) {
-+        // CraftBukkit start - selectively save data
-+        addAdditionalSaveData(output, true);
-+    }
-+
-+    @Override
-+    protected void addAdditionalSaveData(ValueOutput output, boolean includeAll) {
-+        // CraftBukkit end
++        final boolean includeAll = saveIncludesAll(); // CraftBukkit - selectively save data // NeoFastPaper - through the save's flags
          super.addAdditionalSaveData(output);
 -        output.storeNullable("hive_pos", BlockPos.CODEC, this.hivePos);
 -        output.storeNullable("flower_pos", BlockPos.CODEC, this.savedFlowerPos);
