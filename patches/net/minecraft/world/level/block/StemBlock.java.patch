@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/StemBlock.java
 +++ b/net/minecraft/world/level/block/StemBlock.java
-@@ -63,13 +_,18 @@
+@@ -63,13 +_,23 @@
  
      @Override
      protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
@@ -12,7 +12,12 @@
 -            float growthSpeed = CropBlock.getGrowthSpeed(this, level, pos);
 -            if (random.nextInt((int)(25.0F / growthSpeed) + 1) == 0) {
 +            float f = CropBlock.getGrowthSpeed(state, level, pos);
-+            if (net.neoforged.neoforge.common.CommonHooks.canCropGrow(level, pos, state, random.nextFloat() < ((this == Blocks.PUMPKIN_STEM ? level.spigotConfig.pumpkinModifier : level.spigotConfig.melonModifier) / (100.0F * (Math.floor((25.0F / f) + 1)))))) {
++            // Spigot start - pumpkin/melon growth modifiers
++            // At the default modifier (100) Spigot's chance equals vanilla's, so vanilla's nextInt roll runs there and mods injecting into it still apply.
++            final int growthModifier = this == Blocks.PUMPKIN_STEM ? level.spigotConfig.pumpkinModifier : level.spigotConfig.melonModifier;
++            final boolean growthRoll = growthModifier == 100 ? random.nextInt((int)(25.0F / f) + 1) == 0 : random.nextFloat() < (growthModifier / (100.0F * (Math.floor((25.0F / f) + 1))));
++            // Spigot end - pumpkin/melon growth modifiers
++            if (net.neoforged.neoforge.common.CommonHooks.canCropGrow(level, pos, state, growthRoll)) {
 +                BlockState prevState = state;
                  int age = state.getValue(AGE);
                  if (age < 7) {
