@@ -18,8 +18,9 @@ license="LGPL v2.1"
     # Paper's blockstate property table (Moonrise's ZeroCollidingReferenceStateTable) already replaces the
     # StateHolder property array and neighbour table that FerriteCore's FastMap rewrites, so FerriteCore's
     # mixins into StateHolder find no vanilla code to target. FerriteCore reads this list and turns those
-    # options off; its other memory savings stay on.
-    "ferritecore:disabled_options" = ["replaceNeighborLookup", "replacePropertyMap"]
+    # options off; its other memory savings stay on. Paper also drops PalettedContainer's threading detector,
+    # which useSmallThreadingDetector shrinks, so that option goes too.
+    "ferritecore:disabled_options" = ["replaceNeighborLookup", "replacePropertyMap", "useSmallThreadingDetector"]
 
 [[mixins]]
     config = "neoforge.mixins.json"
