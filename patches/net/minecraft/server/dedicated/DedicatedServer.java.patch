@@ -416,7 +416,7 @@
      }
  
      @Override
-@@ -425,13 +_,47 @@
+@@ -425,14 +_,51 @@
          this.handleConsoleInputs();
      }
  
@@ -454,6 +454,7 @@
      public void handleConsoleInputs() {
 -        while (!this.consoleInput.isEmpty()) {
 -            ConsoleInput input = this.consoleInput.remove(0);
+-            this.getCommands().performPrefixedCommand(input.source, input.msg);
 +        // Paper start - Perf: use proper queue
 +        ConsoleInput input;
 +        while ((input = this.serverCommandQueue.poll()) != null) {
@@ -464,9 +465,13 @@
 +            if (event.isCancelled()) continue;
 +            input = new ConsoleInput(event.getCommand(), input.source);
 +            // CraftBukkit end
-             this.getCommands().performPrefixedCommand(input.source, input.msg);
++            // The console thread builds its source when the line is read; a line typed during startup
++            // was read before any level existed and carries a null level, so it gets a fresh source here.
++            CommandSourceStack source = input.source.getLevel() == null ? this.createCommandSourceStack() : input.source;
++            this.getCommands().performPrefixedCommand(source, input.msg);
          }
      }
+ 
 @@ -591,12 +_,15 @@
  
      @Override
