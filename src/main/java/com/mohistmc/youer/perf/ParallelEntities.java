@@ -118,7 +118,10 @@ public final class ParallelEntities {
 
     // ------------------------------------------------------------------ locking
 
-    /** Takes the shared-state lock if the parallel phase is active. Pass the result to {@link #unlock}. */
+    /**
+     * Takes the shared-state lock if the parallel phase is active and this is the main thread or an entity worker.
+     * Pass the result to {@link #unlock}.
+     */
     public static boolean lock() {
         if (!parallel) {
             return false;
@@ -135,6 +138,12 @@ public final class ParallelEntities {
                 }
             }
             return true;
+        }
+        if (!(Thread.currentThread() instanceof Worker)) {
+            // Chunk-system, IO and async threads run alongside the main thread's tick in serial mode too, so the
+            // phase owes them no ordering. They must never wait here: a worker holding LOCK can be waiting on the
+            // main thread, which can be waiting on them (a POI or chunk load), and that cycle never resolves.
+            return false;
         }
         LOCK.lock();
         return true;
