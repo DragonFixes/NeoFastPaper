@@ -36,22 +36,29 @@
              @Override
              public <T> Optional<T> evaluate(BiFunction<Level, BlockPos, T> action) {
                  return Optional.of(action.apply(level, pos));
-@@ -35,4 +_,30 @@
+@@ -35,4 +_,37 @@
              return Optional.empty();
          });
      }
 +
 +    // CraftBukkit start
++    // Youer - Implementations from mods (often mixin-made wrappers) only provide evaluate, so the
++    // level and position are read through it; an access with no level yields null.
 +    default Level getWorld() {
-+        throw new UnsupportedOperationException("Not supported yet.");
++        return this.evaluate((level, pos) -> level).orElse(null);
 +    }
 +
 +    default BlockPos getPosition() {
-+        throw new UnsupportedOperationException("Not supported yet.");
++        return this.evaluate((level, pos) -> pos).orElse(null);
 +    }
 +
 +    default org.bukkit.Location getLocation() {
-+        return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(this.getPosition(), this.getWorld());
++        Level level = this.getWorld();
++        BlockPos pos = this.getPosition();
++        if (level == null || pos == null) {
++            return null;
++        }
++        return org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
 +    }
 +    // CraftBukkit end
 +    // Paper start - Add missing InventoryHolders
