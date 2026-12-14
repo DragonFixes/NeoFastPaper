@@ -40,7 +40,8 @@ launches them; see its README. It is a copy of FastPaper's `fastpaper-loader/`
 (`C:\Development\Java\ServerSoftware\FastPaper`). Product details live in
 `Brand.java`; the other classes match FastPaper's apart from the package
 (`gg.drak.neofastpaper.loader`) and the main class name (`NeoFastPaperLoader`).
-Port loader fixes between the two by copying those files.
+Tenet's `tenet-loader/` (`C:\Development\Java\ServerSoftware\Tenet`) is a third
+copy. Port loader fixes between the three by copying those files.
 
 Helper scripts in `scripts\` are a `.ps1` (all logic) with a `.bat` launcher:
 
