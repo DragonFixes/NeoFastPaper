@@ -2171,7 +2171,7 @@
      }
  
      protected void addPassenger(Entity passenger) {
-@@ -2570,12 +_,60 @@
+@@ -2570,12 +_,76 @@
  
              this.passengers = ImmutableList.copyOf(newPassengers);
          }
@@ -2188,11 +2188,25 @@
 +    }
 +
 +    // Paper start - Force entity dismount during teleportation
-+    protected boolean removePassenger(final Entity passenger) {
-+        return this.removePassenger(passenger, false);
++    // NeoFastPaper start - the vanilla method holds the body, as mod entities override it
++    private boolean suppressDismountCancellation;
++    private boolean dismountCancelled;
++
++    /**
++     * @return whether the passenger was removed, {@code false} if a plugin cancelled it
++     */
++    protected boolean removePassenger(final Entity passenger, final boolean suppressCancellation) { // CraftBukkit
++        this.suppressDismountCancellation = suppressCancellation;
++        this.dismountCancelled = false;
++        this.removePassenger(passenger);
++        this.suppressDismountCancellation = false;
++        return !this.dismountCancelled;
 +    }
 +
-+    protected boolean removePassenger(final Entity passenger, final boolean suppressCancellation) { // CraftBukkit
++    protected void removePassenger(final Entity passenger) {
++        // Event handlers can remove other passengers of this entity, so the flag is read before and the result set after them
++        final boolean suppressCancellation = this.suppressDismountCancellation;
++        // NeoFastPaper end
 +        // Paper end - Force entity dismount during teleportation
          if (passenger.getVehicle() == this) {
              throw new IllegalStateException("Use x.stopRiding(y), not y.removePassenger(x)");
@@ -2212,7 +2226,8 @@
 +            org.bukkit.craftbukkit.entity.CraftEntity craftn = (org.bukkit.craftbukkit.entity.CraftEntity) passenger.getBukkitEntity().getVehicle();
 +            Entity n = craftn == null ? null : craftn.getHandle();
 +            if (event.isCancelled() || n != orig) {
-+                return false;
++                this.dismountCancelled = true; // NeoFastPaper
++                return;
 +            }
 +        }
 +
@@ -2222,7 +2237,8 @@
 +            org.bukkit.Bukkit.getPluginManager().callEvent(event);
 +        }
 +        if (event.isCancelled()) {
-+            return false;
++            this.dismountCancelled = true; // NeoFastPaper
++            return;
 +        }
 +        // CraftBukkit end
 +
@@ -2239,7 +2255,7 @@
          }
  
          passenger.boardingCooldown = 60;
-+        return true; // CraftBukkit
++        this.dismountCancelled = false; // NeoFastPaper
      }
  
      protected boolean canAddPassenger(Entity passenger) {
