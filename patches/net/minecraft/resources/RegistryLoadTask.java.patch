@@ -28,7 +28,7 @@
      }
  
      protected ResourceKey<? extends Registry<T>> registryKey() {
-@@ -55,12 +_,19 @@
+@@ -55,12 +_,23 @@
  
      public abstract CompletableFuture<?> load(RegistryOps.RegistryInfoLookup context, Executor executor);
  
@@ -44,6 +44,10 @@
 +                        // Neo: ignore marker exceptions for elements disabled by loading conditions or LootTableLoadEvent
 +                        if (error == SKIPPED_CONDITIONAL_ELEMENT_MARKER) {
 +                            LOGGER.debug("Skipping loading registry entry {} as its conditions were not met", element.key);
++                        // NeoFastPaper start - an unreadable recipe only costs that recipe, not the whole server start or reload
++                        } else if (error != SKIPPED_ELEMENT_MARKER && element.key.isFor(net.minecraft.core.registries.Registries.RECIPE)) {
++                            LOGGER.error("Skipping recipe {}: {}: {}", element.key.identifier(), error.getMessage(), error.getCause() == null ? "unknown cause" : error.getCause().getMessage());
++                        // NeoFastPaper end
 +                        } else if (error != SKIPPED_ELEMENT_MARKER) {
 +                            this.loadingErrors.put(element.key, error);
 +                        }
