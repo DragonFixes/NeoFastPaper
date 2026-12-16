@@ -95,7 +95,7 @@
 +
 +        final List<Entity> entities;
 +        if (source != null && ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)source).moonrise$isHardColliding()) {
-+            entities = this.getEntities(source, testArea, null);
++            entities = this.getEntities(source, testArea, entity -> true /* NeoFastPaper - mods hooking getEntities expect a filter */);
 +        } else {
 +            entities = ((ca.spottedleaf.moonrise.patches.chunk_system.world.ChunkSystemEntityGetter)this).moonrise$getHardCollidingEntities(source, testArea, null);
 +        }

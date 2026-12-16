@@ -2089,7 +2089,8 @@ public final class CollisionUtil {
         aabb = aabb.inflate(-COLLISION_EPSILON, -COLLISION_EPSILON, -COLLISION_EPSILON);
         final List<Entity> entities;
         if (entity != null && ((ChunkSystemEntity)entity).moonrise$isHardColliding()) {
-            entities = world.getEntities(entity, aabb, predicate);
+            // Mods hooking getEntities expect a filter, as vanilla always passes one
+            entities = world.getEntities(entity, aabb, predicate == null ? other -> true : predicate);
         } else {
             entities = ((ChunkSystemEntityGetter)world).moonrise$getHardCollidingEntities(entity, aabb, predicate);
         }
