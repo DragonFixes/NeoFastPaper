@@ -9,18 +9,41 @@
              Pair.of(
                  6,
                  AcquirePoi.create(
-@@ -74,8 +_,13 @@
+@@ -71,11 +_,17 @@
+         return blockState.is(BlockTags.VILLAGERS_CAN_SLEEP_ON_BED) && !blockState.getValue(BedBlock.OCCUPIED);
+     }
+ 
++    // Purpur start - Option for Villager Clerics to farm Nether Wart
++    private static final ThreadLocal<Boolean> CLERICS_FARM_WARTS = ThreadLocal.withInitial(() -> false);
++    // Purpur end - Option for Villager Clerics to farm Nether Wart
++
      public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getWorkPackage(
          Holder<VillagerProfession> profession, float speedModifier
      ) {
-+        // Purpur start - Option for Villager Clerics to farm Nether Wart
-+        return getWorkPackage(profession, speedModifier, false);
-+    }
-+    public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getWorkPackage(Holder<VillagerProfession> profession, float speedModifier, boolean clericsFarmWarts) {
-+        // Purpur end - Option for Villager Clerics to farm Nether Wart
++        // NeoFastPaper - mods inject into this vanilla signature, so it holds the body and reads the Purpur option from a thread-local
++        final boolean clericsFarmWarts = CLERICS_FARM_WARTS.get();
          WorkAtPoi workAtPoi;
 -        if (profession.is(VillagerProfession.FARMER)) {
 +        if (profession.is(VillagerProfession.FARMER) || (clericsFarmWarts && profession.is(VillagerProfession.CLERIC))) { // Purpur - Option for Villager Clerics to farm Nether Wart
              workAtPoi = new WorkAtComposter();
          } else {
              workAtPoi = new WorkAtPoi();
+@@ -103,6 +_,18 @@
+             Pair.of(99, UpdateActivityFromSchedule.create())
+         );
+     }
++
++    // Purpur start - Option for Villager Clerics to farm Nether Wart
++    public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getWorkPackage(Holder<VillagerProfession> profession, float speedModifier, boolean clericsFarmWarts) {
++        final boolean previous = CLERICS_FARM_WARTS.get();
++        CLERICS_FARM_WARTS.set(clericsFarmWarts);
++        try {
++            return getWorkPackage(profession, speedModifier);
++        } finally {
++            CLERICS_FARM_WARTS.set(previous);
++        }
++    }
++    // Purpur end - Option for Villager Clerics to farm Nether Wart
+ 
+     public static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Villager>>> getPlayPackage(float speedModifier) {
+         return ImmutableList.of(
