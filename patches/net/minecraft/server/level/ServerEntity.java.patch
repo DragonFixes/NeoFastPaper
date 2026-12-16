@@ -16,7 +16,7 @@
  import net.minecraft.network.protocol.Packet;
  import net.minecraft.network.protocol.game.ClientGamePacketListener;
  import net.minecraft.network.protocol.game.ClientboundBundlePacket;
-@@ -72,12 +_,19 @@
+@@ -72,10 +_,16 @@
      private Vec3 lastSentMovement;
      private int tickCount;
      private int teleportDelay;
@@ -25,23 +25,25 @@
      private boolean wasRiding;
      private boolean wasOnGround;
      private @Nullable List<SynchedEntityData.DataValue<?>> trackedDataValues;
-+    private final Set<net.minecraft.server.network.ServerPlayerConnection> trackedPlayers; // Paper
++    private Set<net.minecraft.server.network.ServerPlayerConnection> trackedPlayers = Set.of(); // Paper
 +    // Paper start - Rework map holder tracking
 +    private final Set<ServerPlayer> mapFrameViewers = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
 +    private @Nullable MapId viewedMapId;
 +    private @Nullable WeakReference<MapItemSavedData> viewedMapData;
 +    // Paper end - Rework map holder tracking
  
--    public ServerEntity(ServerLevel level, Entity entity, UpdateInterval updateInterval, boolean trackDelta, ServerEntity.Synchronizer synchronizer) {
-+    public ServerEntity(ServerLevel level, Entity entity, UpdateInterval updateInterval, boolean trackDelta, ServerEntity.Synchronizer synchronizer, Set<net.minecraft.server.network.ServerPlayerConnection> trackedPlayers) {
-+        this.trackedPlayers = trackedPlayers; // Paper
+     public ServerEntity(ServerLevel level, Entity entity, UpdateInterval updateInterval, boolean trackDelta, ServerEntity.Synchronizer synchronizer) {
          this.level = level;
-         this.synchronizer = synchronizer;
-         this.entity = entity;
-@@ -93,7 +_,19 @@
+@@ -93,7 +_,25 @@
          this.trackedDataValues = entity.getEntityData().getNonDefaultValues();
      }
  
++    // NeoFastPaper - the vanilla constructor above holds the body because mods inject into it
++    public ServerEntity(ServerLevel level, Entity entity, UpdateInterval updateInterval, boolean trackDelta, ServerEntity.Synchronizer synchronizer, Set<net.minecraft.server.network.ServerPlayerConnection> trackedPlayers) {
++        this(level, entity, updateInterval, trackDelta, synchronizer);
++        this.trackedPlayers = trackedPlayers; // Paper
++    }
++
 +    // Paper start - fix desync when a player is added to the tracker
 +    private boolean forceStateResync;
 +    public void onPlayerAdd() {
