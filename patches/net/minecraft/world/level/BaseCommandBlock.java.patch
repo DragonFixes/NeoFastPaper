@@ -1,12 +1,19 @@
 --- a/net/minecraft/world/level/BaseCommandBlock.java
 +++ b/net/minecraft/world/level/BaseCommandBlock.java
-@@ -30,6 +_,10 @@
+@@ -30,6 +_,17 @@
      private @Nullable Component lastOutput;
      private String command = "";
      private @Nullable Component customName;
 +    // CraftBukkit start
-+    protected abstract org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper);
-+    public abstract ServerLevel getLevel();
++    // NeoFastPaper start - defaults for command blocks of mods, which only know the vanilla methods
++    protected org.bukkit.command.CommandSender getBukkitSender(CommandSourceStack wrapper) {
++        return CommandSource.NULL.getBukkitSender(wrapper);
++    }
++
++    public ServerLevel getLevel() {
++        return net.minecraft.server.MinecraftServer.getServer().overworld();
++    }
++    // NeoFastPaper end
 +    // CraftBukkit end
  
      public int getSuccessCount() {

@@ -33,11 +33,16 @@
          this.setPersistentAngerEndTime(-1L);
      }
  
-@@ -146,9 +_,21 @@
+@@ -146,9 +_,26 @@
  
      void setTarget(final @Nullable LivingEntity target);
  
-+    boolean setTarget(@Nullable LivingEntity target, org.bukkit.event.entity.EntityTargetEvent.@Nullable TargetReason reason); // CraftBukkit
++    // NeoFastPaper start - default for mod implementations, which only know the vanilla method
++    default boolean setTarget(@Nullable LivingEntity target, org.bukkit.event.entity.EntityTargetEvent.@Nullable TargetReason reason) { // CraftBukkit
++        this.setTarget(target);
++        return true;
++    }
++    // NeoFastPaper end
 +
      boolean canAttack(final LivingEntity target);
  

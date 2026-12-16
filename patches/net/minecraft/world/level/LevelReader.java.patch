@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/LevelReader.java
 +++ b/net/minecraft/world/level/LevelReader.java
-@@ -29,8 +_,21 @@
+@@ -29,8 +_,22 @@
  
  import net.neoforged.neoforge.common.extensions.ILevelReaderExtension;
  
@@ -18,7 +18,8 @@
 +
      @Nullable ChunkAccess getChunk(final int chunkX, final int chunkZ, final ChunkStatus targetStatus, final boolean loadOrGenerate);
 +
-+    @Nullable ChunkAccess getChunkIfLoadedImmediately(int x, int z); // Paper - ifLoaded api (we need this since current impl blocks if the chunk is loading)
++    // NeoFastPaper - default for level readers of mods
++    default @Nullable ChunkAccess getChunkIfLoadedImmediately(int x, int z) { return this.getChunk(x, z, ChunkStatus.FULL, false); } // Paper - ifLoaded api (we need this since current impl blocks if the chunk is loading)
 +    default @Nullable ChunkAccess getChunkIfLoadedImmediately(BlockPos pos) { return this.getChunkIfLoadedImmediately(pos.getX() >> 4, pos.getZ() >> 4); }
  
      @Deprecated

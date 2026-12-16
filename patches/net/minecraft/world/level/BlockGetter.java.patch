@@ -1,18 +1,24 @@
 --- a/net/minecraft/world/level/BlockGetter.java
 +++ b/net/minecraft/world/level/BlockGetter.java
-@@ -33,10 +_,22 @@
+@@ -33,10 +_,28 @@
  
      BlockState getBlockState(final BlockPos pos);
  
 +    // Paper start - if loaded util
-+    @Nullable BlockState getBlockStateIfLoaded(BlockPos pos);
++    // NeoFastPaper - default for block getters of mods
++    default @Nullable BlockState getBlockStateIfLoaded(BlockPos pos) {
++        return this.getBlockState(pos);
++    }
 +
 +    default net.minecraft.world.level.block.@Nullable Block getBlockIfLoaded(BlockPos pos) {
 +        BlockState type = this.getBlockStateIfLoaded(pos);
 +        return type == null ? null : type.getBlock();
 +    }
 +
-+    @Nullable FluidState getFluidIfLoaded(BlockPos pos);
++    // NeoFastPaper - default for block getters of mods
++    default @Nullable FluidState getFluidIfLoaded(BlockPos pos) {
++        return this.getFluidState(pos);
++    }
 +    // Paper end
 +
      FluidState getFluidState(BlockPos pos);

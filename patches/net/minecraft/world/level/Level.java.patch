@@ -95,10 +95,33 @@
      private final boolean isClientSide;
      private final BiomeManager biomeManager;
      private final ResourceKey<Level> dimension;
-@@ -132,6 +_,754 @@
+@@ -132,34 +_,908 @@
      private final DamageSources damageSources;
      private final PalettedContainerFactory palettedContainerFactory;
      private long subTickCount;
+-
+-    protected Level(
+-        WritableLevelData levelData,
+-        ResourceKey<Level> dimension,
+-        RegistryAccess registryAccess,
+-        Holder<DimensionType> dimensionTypeRegistration,
+-        boolean isClientSide,
+-        boolean isDebug,
+-        long biomeZoomSeed,
+-        int maxChainedNeighborUpdates
+-    ) {
+-        this.levelData = levelData;
+-        this.dimensionTypeRegistration = dimensionTypeRegistration;
+-        this.dimension = dimension;
+-        this.isClientSide = isClientSide;
+-        this.thread = Thread.currentThread();
+-        this.biomeManager = new BiomeManager(this, biomeZoomSeed);
+-        this.isDebug = isDebug;
+-        this.neighborUpdater = new CollectingNeighborUpdater(this, maxChainedNeighborUpdates);
+-        this.registryAccess = registryAccess;
+-        this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
+-        this.damageSources = new DamageSources(registryAccess);
+-    }
 +    /// Neo: holds the order in which neighbor updates should be triggered
 +    private static final Direction[] NEIGHBOR_UPDATE_LIST = java.util.stream.Stream.concat(Direction.Plane.HORIZONTAL.stream(), Direction.Plane.VERTICAL.stream()).toArray(Direction[]::new);
 +    /// Neo: indicates whether block snapshots are currently being rolled back
@@ -213,7 +236,16 @@
 +    }
 +    // Paper end
 +
-+    public abstract ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey();
++    // NeoFastPaper start - levels of mods that are not server levels use the server level they borrow their settings from
++    public ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey() {
++        return this.world.getHandle().getTypeKey();
++    }
++
++    @Override
++    public ServerLevel getMinecraftWorld() {
++        return this.world.getHandle();
++    }
++    // NeoFastPaper end
 +
 +    // Paper start - rewrite chunk system
 +    private ca.spottedleaf.moonrise.patches.chunk_system.level.entity.EntityLookup entityLookup;
@@ -847,13 +879,16 @@
 +        return chunk != null ? chunk.getNoiseBiome(x, y, z) : this.getUncachedNoiseBiome(x, y, z);
 +    }
 +    // Paper end - optimise random ticking
- 
-     protected Level(
-         WritableLevelData levelData,
-@@ -142,7 +_,37 @@
-         boolean isDebug,
-         long biomeZoomSeed,
-         int maxChainedNeighborUpdates
++
++    protected Level(
++        WritableLevelData levelData,
++        ResourceKey<Level> dimension,
++        RegistryAccess registryAccess,
++        Holder<DimensionType> dimensionTypeRegistration,
++        boolean isClientSide,
++        boolean isDebug,
++        long biomeZoomSeed,
++        int maxChainedNeighborUpdates
 +        , String bukkitName, // Paper
 +        org.bukkit.generator.@Nullable ChunkGenerator generator, // Paper
 +        org.bukkit.generator.@Nullable BiomeProvider biomeProvider, // Paper
@@ -861,7 +896,7 @@
 +        java.util.function.Function<org.spigotmc.SpigotWorldConfig, // Spigot - create per world config
 +        io.papermc.paper.configuration.WorldConfiguration> paperWorldConfigCreator, // Paper - create paper world config
 +        java.util.concurrent.Executor executor // Paper - Anti-Xray
-     ) {
++    ) {
 +        // Paper start - getblock optimisations - cache world height/sections
 +        final DimensionType dimType = dimensionTypeRegistration.value();
 +        this.minY = dimType.minY();
@@ -885,16 +920,65 @@
 +            }
 +        }
 +        // CraftBukkit end
-         this.levelData = levelData;
-         this.dimensionTypeRegistration = dimensionTypeRegistration;
-         this.dimension = dimension;
-@@ -154,12 +_,54 @@
-         this.registryAccess = registryAccess;
-         this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
-         this.damageSources = new DamageSources(registryAccess);
++        this.levelData = levelData;
++        this.dimensionTypeRegistration = dimensionTypeRegistration;
++        this.dimension = dimension;
++        this.isClientSide = isClientSide;
++        this.thread = Thread.currentThread();
++        this.biomeManager = new BiomeManager(this, biomeZoomSeed);
++        this.isDebug = isDebug;
++        this.neighborUpdater = new CollectingNeighborUpdater(this, maxChainedNeighborUpdates);
++        this.registryAccess = registryAccess;
++        this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
++        this.damageSources = new DamageSources(registryAccess);
 +        this.entityLookup = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.dfl.DefaultEntityLookup(this); // Paper - rewrite chunk system
 +        this.chunkPacketBlockController = this.paperConfig().anticheat.antiXray.enabled ? new io.papermc.paper.antixray.ChunkPacketBlockControllerAntiXray(this, executor) : io.papermc.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE; // Paper - Anti-Xray
-     }
++    }
++
++    // NeoFastPaper start - vanilla constructor, used by virtual levels of mods
++    // Such a level is not a world of its own to Bukkit. It shares the world and the settings of the server level for its
++    // dimension, so creating one neither registers a world nor touches config files.
++    protected Level(
++        WritableLevelData levelData,
++        ResourceKey<Level> dimension,
++        RegistryAccess registryAccess,
++        Holder<DimensionType> dimensionTypeRegistration,
++        boolean isClientSide,
++        boolean isDebug,
++        long biomeZoomSeed,
++        int maxChainedNeighborUpdates
++    ) {
++        final DimensionType dimType = dimensionTypeRegistration.value();
++        this.minY = dimType.minY();
++        this.height = dimType.height();
++        this.maxY = this.minY + this.height - 1;
++        this.minSectionY = this.minY >> 4;
++        this.maxSectionY = this.maxY >> 4;
++        this.sectionsCount = this.maxSectionY - this.minSectionY + 1;
++        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
++        final ServerLevel sameDimension = server.getLevel(dimension);
++        final Level settings = sameDimension != null ? sameDimension : server.overworld();
++        this.spigotConfig = settings.spigotConfig;
++        this.paperConfig = settings.paperConfig;
++        this.purpurConfig = settings.purpurConfig;
++        this.playerBreedingCooldowns = this.getNewBreedingCooldownCache();
++        this.world = settings.world;
++        this.ticksPerSpawnCategory.putAll(settings.ticksPerSpawnCategory);
++        this.levelData = levelData;
++        this.dimensionTypeRegistration = dimensionTypeRegistration;
++        this.dimension = dimension;
++        this.isClientSide = isClientSide;
++        this.thread = Thread.currentThread();
++        this.biomeManager = new BiomeManager(this, biomeZoomSeed);
++        this.isDebug = isDebug;
++        this.neighborUpdater = new CollectingNeighborUpdater(this, maxChainedNeighborUpdates);
++        this.registryAccess = registryAccess;
++        this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
++        this.damageSources = new DamageSources(registryAccess);
++        this.entityLookup = new ca.spottedleaf.moonrise.patches.chunk_system.level.entity.dfl.DefaultEntityLookup(this);
++        this.chunkPacketBlockController = io.papermc.paper.antixray.ChunkPacketBlockController.NO_OPERATION_INSTANCE;
++    }
++    // NeoFastPaper end
  
      public int getNextEntityId() {
          return 0;

@@ -8,7 +8,7 @@
  import net.minecraft.advancements.triggers.CriteriaTriggers;
  import net.minecraft.core.BlockPos;
  import net.minecraft.core.Direction;
-@@ -38,13 +_,22 @@
+@@ -38,13 +_,26 @@
  import net.minecraft.world.level.storage.ValueOutput;
  import net.minecraft.world.phys.AABB;
  import net.minecraft.world.phys.Vec3;
@@ -28,7 +28,11 @@
 +    public int inLove = 0;
      public @Nullable EntityReference<ServerPlayer> loveCause;
 +    public @Nullable ItemStack breedItem; // CraftBukkit - Add breedItem variable
-+    public abstract int getPurpurBreedTime(); // Purpur - Make entity breeding times configurable
++    // NeoFastPaper start - mod animals do not implement this, they get the vanilla breeding time
++    public int getPurpurBreedTime() { // Purpur - Make entity breeding times configurable
++        return 6000;
++    }
++    // NeoFastPaper end
  
      protected Animal(EntityType<? extends Animal> type, Level level) {
          super(type, level);

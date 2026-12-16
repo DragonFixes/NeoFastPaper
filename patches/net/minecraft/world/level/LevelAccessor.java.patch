@@ -1,9 +1,13 @@
 --- a/net/minecraft/world/level/LevelAccessor.java
 +++ b/net/minecraft/world/level/LevelAccessor.java
-@@ -98,4 +_,6 @@
+@@ -98,4 +_,10 @@
      default void gameEvent(ResourceKey<GameEvent> gameEvent, BlockPos pos, GameEvent.Context context) {
          this.gameEvent(this.registryAccess().lookupOrThrow(Registries.GAME_EVENT).getOrThrow(gameEvent), pos, context);
      }
 +
-+    net.minecraft.server.level.ServerLevel getMinecraftWorld(); // CraftBukkit
++    // NeoFastPaper start - default for level accessors of mods
++    default net.minecraft.server.level.ServerLevel getMinecraftWorld() { // CraftBukkit
++        return this instanceof ServerLevelAccessor accessor ? accessor.getLevel() : null;
++    }
++    // NeoFastPaper end
  }
