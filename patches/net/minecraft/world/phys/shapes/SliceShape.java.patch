@@ -1,9 +1,10 @@
 --- a/net/minecraft/world/phys/shapes/SliceShape.java
 +++ b/net/minecraft/world/phys/shapes/SliceShape.java
-@@ -12,6 +_,7 @@
+@@ -12,6 +_,8 @@
          super(makeSlice(delegate.shape, axis, point));
          this.delegate = delegate;
          this.axis = axis;
++        if (this.getClass() == SliceShape.class) // NeoFastPaper - getCoords of a subclass may need fields that are not set yet, its cache is built on first use
 +        ((ca.spottedleaf.moonrise.patches.collisions.shape.CollisionVoxelShape)this).moonrise$initCache(); // Paper - optimise collisions
      }
  

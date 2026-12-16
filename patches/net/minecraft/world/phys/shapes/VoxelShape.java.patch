@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/phys/shapes/VoxelShape.java
 +++ b/net/minecraft/world/phys/shapes/VoxelShape.java
-@@ -18,60 +_,545 @@
+@@ -18,60 +_,596 @@
  import org.apache.commons.lang3.mutable.MutableObject;
  import org.jspecify.annotations.Nullable;
  
@@ -31,40 +31,51 @@
 +
 +    @Override
 +    public final double moonrise$offsetX() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.offsetX;
 +    }
 +
 +    @Override
 +    public final double moonrise$offsetY() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.offsetY;
 +    }
 +
 +    @Override
 +    public final double moonrise$offsetZ() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.offsetZ;
 +    }
 +
 +    @Override
 +    public final AABB moonrise$getSingleAABBRepresentation() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.singleAABBRepresentation;
 +    }
 +
 +    @Override
 +    public final double[] moonrise$rootCoordinatesX() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.rootCoordinatesX;
 +    }
 +
 +    @Override
 +    public final double[] moonrise$rootCoordinatesY() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.rootCoordinatesY;
 +    }
 +
 +    @Override
 +    public final double[] moonrise$rootCoordinatesZ() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.rootCoordinatesZ;
 +    }
 +
 +    private static double[] extractRawArray(final DoubleList list) {
++        // NeoFastPaper - marker shapes of mods have no coordinates
++        if (list == null) {
++            return new double[0];
++        }
 +        if (list instanceof it.unimi.dsi.fastutil.doubles.DoubleArrayList rawList) {
 +            final double[] raw = rawList.elements();
 +            final int expected = rawList.size();
@@ -78,8 +89,29 @@
 +        }
 +    }
 +
++    // NeoFastPaper start - build the cache lazily for mod subclasses
++    // The discrete shape the cache was built from. Mod subclasses of VoxelShape and SliceShape may not have their coordinates
++    // ready inside the super constructor, never run a constructor at all, or replace the discrete shape later.
++    private @Nullable DiscreteVoxelShape cacheSource;
++
++    private void ensureCache() {
++        if (this.cacheSource != this.shape) {
++            this.offsetX = this.offsetY = this.offsetZ = 0.0;
++            this.singleAABBRepresentation = null;
++            this.cachedToAABBs = null;
++            this.cachedBounds = null;
++            this.isFullBlock = null;
++            this.occludesFullBlock = null;
++            this.mergedORCache = null;
++            this.faceShapeClampedCache = null;
++            this.moonrise$initCache();
++        }
++    }
++    // NeoFastPaper end
++
 +    @Override
 +    public final void moonrise$initCache() {
++        final DiscreteVoxelShape source = this.shape; // NeoFastPaper
 +        this.cachedShapeData = ((ca.spottedleaf.moonrise.patches.collisions.shape.CollisionDiscreteVoxelShape)this.shape).moonrise$getOrCreateCachedShapeData();
 +        this.isEmpty = this.cachedShapeData.isEmpty();
 +
@@ -115,10 +147,15 @@
 +            );
 +            this.cachedBounds = this.singleAABBRepresentation;
 +        }
++        // NeoFastPaper start - publish last, other threads treat a matching source as a complete cache
++        java.lang.invoke.VarHandle.releaseFence();
++        this.cacheSource = source;
++        // NeoFastPaper end
 +    }
 +
 +    @Override
 +    public final ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData moonrise$getCachedVoxelData() {
++        this.ensureCache(); // NeoFastPaper
 +        return this.cachedShapeData;
 +    }
 +
@@ -126,6 +163,7 @@
 +
 +    @Override
 +    public final VoxelShape moonrise$getFaceShapeClamped(final Direction direction) {
++        this.ensureCache(); // NeoFastPaper
 +        if (this.isEmpty) {
 +            return (VoxelShape)(Object)this;
 +        }
@@ -170,6 +208,7 @@
 +    }
 +
 +    private boolean computeOccludesFullBlock() {
++        this.ensureCache(); // NeoFastPaper
 +        if (this.isEmpty) {
 +            this.occludesFullBlock = Boolean.FALSE;
 +            return false;
@@ -198,6 +237,7 @@
 +
 +    @Override
 +    public final boolean moonrise$occludesFullBlock() {
++        this.ensureCache(); // NeoFastPaper
 +        final Boolean ret = this.occludesFullBlock;
 +        if (ret != null) {
 +            return ret.booleanValue();
@@ -208,6 +248,7 @@
 +
 +    @Override
 +    public final boolean moonrise$occludesFullBlockIfCached() {
++        this.ensureCache(); // NeoFastPaper
 +        final Boolean ret = this.occludesFullBlock;
 +        return ret != null ? ret.booleanValue() : false;
 +    }
@@ -218,6 +259,7 @@
 +
 +    @Override
 +    public final VoxelShape moonrise$orUnoptimized(final VoxelShape other) {
++        this.ensureCache(); // NeoFastPaper
 +        // don't cache simple cases
 +        if (((VoxelShape)(Object)this) == other) {
 +            return other;
@@ -275,6 +317,7 @@
 +    }
 +
 +    private List<AABB> toAabbsUncached() {
++        this.ensureCache(); // NeoFastPaper
 +        final List<AABB> ret;
 +        if (this.singleAABBRepresentation != null) {
 +            ret = new java.util.ArrayList<>(1);
@@ -311,6 +354,7 @@
 +    }
 +
 +    private boolean computeFullBlock() {
++        this.ensureCache(); // NeoFastPaper
 +        Boolean ret;
 +        if (this.isEmpty) {
 +            ret = Boolean.FALSE;
@@ -378,6 +422,7 @@
 +
 +    @Override
 +    public final boolean moonrise$isFullBlock() {
++        this.ensureCache(); // NeoFastPaper
 +        final Boolean ret = this.isFullBlock;
 +
 +        if (ret != null) {
@@ -431,6 +476,7 @@
      public double min(Direction.Axis axis) {
 -        int i = this.shape.firstFull(axis);
 -        return i >= this.shape.getSize(axis) ? Double.POSITIVE_INFINITY : this.get(axis, i);
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        final ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData shapeData = this.cachedShapeData;
 +        switch (axis) {
@@ -457,6 +503,7 @@
      public double max(Direction.Axis axis) {
 -        int i = this.shape.lastFull(axis);
 -        return i <= 0 ? Double.NEGATIVE_INFINITY : this.get(axis, i);
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        final ca.spottedleaf.moonrise.patches.collisions.shape.CachedShapeData shapeData = this.cachedShapeData;
 +        switch (axis) {
@@ -493,6 +540,7 @@
 -                this.max(Direction.Axis.Z)
 -            );
 -        }
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        if (this.isEmpty) {
 +            throw Util.pauseInIde(new UnsupportedOperationException("No bounds for empty shape."));
@@ -539,6 +587,7 @@
 -                this.max(Direction.Axis.Y),
 -                this.max(Direction.Axis.Z)
 -            );
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        if (this.isEmpty) {
 +            return Shapes.empty();
@@ -549,6 +598,7 @@
  
      protected double get(Direction.Axis axis, int i) {
 -        return this.getCoords(axis).getDouble(i);
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        final int idx = i;
 +        switch (axis) {
@@ -572,17 +622,19 @@
  
      public boolean isEmpty() {
 -        return this.shape.isEmpty();
++        this.ensureCache(); // NeoFastPaper
 +        return this.isEmpty; // Paper - optimise collisions
      }
  
      public VoxelShape move(Vec3 delta) {
-@@ -83,20 +_,96 @@
+@@ -83,20 +_,98 @@
      }
  
      public VoxelShape move(double dx, double dy, double dz) {
 -        return this.isEmpty()
 -            ? Shapes.empty()
 -            : new ArrayVoxelShape(
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        if (this.isEmpty) {
 +            return Shapes.empty();
@@ -612,6 +664,7 @@
 -        VoxelShape[] result = new VoxelShape[]{Shapes.empty()};
 -        this.forAllBoxes((x1, y1, z1, x2, y2, z2) -> result[0] = Shapes.joinUnoptimized(result[0], Shapes.box(x1, y1, z1, x2, y2, z2), BooleanOp.OR));
 -        return result[0];
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        if (this.isEmpty) {
 +            return Shapes.empty();
@@ -683,13 +736,14 @@
      }
  
      public void forAllEdges(Shapes.DoubleLineConsumer consumer) {
-@@ -133,9 +_,24 @@
+@@ -133,9 +_,25 @@
      }
  
      public List<AABB> toAabbs() {
 -        List<AABB> list = Lists.newArrayList();
 -        this.forAllBoxes((x1, y1, z1, x2, y2, z2) -> list.add(new AABB(x1, y1, z1, x2, y2, z2)));
 -        return list;
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        ca.spottedleaf.moonrise.patches.collisions.shape.CachedToAABBs cachedToAABBs = this.cachedToAABBs;
 +        if (cachedToAABBs != null) {
@@ -711,11 +765,12 @@
      }
  
      public double min(Direction.Axis aAxis, double b, double c) {
-@@ -157,46 +_,91 @@
+@@ -157,46 +_,94 @@
      }
  
      protected int findIndex(Direction.Axis axis, double coord) {
 -        return Mth.binarySearch(0, this.shape.getSize(axis) + 1, index -> coord < this.get(axis, index)) - 1;
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        final double value = coord;
 +        switch (axis) {
@@ -763,6 +818,7 @@
 -                )
 -            ? new BlockHitResult(testPoint, Direction.getApproximateNearest(diff.x, diff.y, diff.z).getOpposite(), pos, true)
 -            : AABB.clip(this.toAabbs(), from, to, pos);
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        if (this.isEmpty) {
 +            return null;
@@ -796,6 +852,7 @@
  
      public Optional<Vec3> closestPointTo(Vec3 point) {
 -        if (this.isEmpty()) {
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        if (this.isEmpty) {
              return Optional.empty();
@@ -833,7 +890,7 @@
      }
  
      public VoxelShape getFaceShape(Direction direction) {
-@@ -219,19 +_,23 @@
+@@ -219,19 +_,24 @@
      }
  
      private VoxelShape calculateFace(Direction direction) {
@@ -848,6 +905,7 @@
 -                return Shapes.empty();
 -            } else {
 -                return slice.isCubeLike() ? Shapes.block() : slice;
++        this.ensureCache(); // NeoFastPaper
 +        // Paper start - optimise collisions
 +        final Direction.Axis axis = direction.getAxis();
 +        switch (axis) {
@@ -868,7 +926,7 @@
      }
  
      protected boolean isCubeLike() {
-@@ -249,9 +_,30 @@
+@@ -249,9 +_,31 @@
          return coords.size() == 2 && DoubleMath.fuzzyEquals(coords.getDouble(0), 0.0, 1.0E-7) && DoubleMath.fuzzyEquals(coords.getDouble(1), 1.0, 1.0E-7);
      }
  
@@ -876,6 +934,7 @@
 -        return this.collideX(AxisCycle.between(axis, Direction.Axis.X), moving, distance);
 +    // Paper start - optimise collisions
 +    public double collide(final Direction.Axis axis, final AABB source, final double source_move) {
++        this.ensureCache(); // NeoFastPaper
 +        if (this.isEmpty) {
 +            return source_move;
 +        }
