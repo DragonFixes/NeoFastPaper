@@ -38,6 +38,19 @@ public class MethodRedirector extends SimpleClassProcessor {
                             "net/neoforged/neoforge/event/EventHooks",
                             "finalizeMobSpawn",
                             "(Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/world/DifficultyInstance;Lnet/minecraft/world/entity/EntitySpawnReason;Lnet/minecraft/world/entity/SpawnGroupData;)Lnet/minecraft/world/entity/SpawnGroupData;",
+                            false)),
+            // Paper's typed BlockState.is(Block) override makes javac call it directly, while vanilla bytecode calls
+            // is(Object). Mods hook the latter, so the listed classes call it through the bridge method.
+            new MethodRedirection(
+                    Opcodes.INVOKEVIRTUAL,
+                    "is",
+                    "(Lnet/minecraft/world/level/block/Block;)Z",
+                    "block_state_is_targets.json",
+                    methodInsnNode -> new MethodInsnNode(
+                            Opcodes.INVOKEVIRTUAL,
+                            methodInsnNode.owner,
+                            "is",
+                            "(Ljava/lang/Object;)Z",
                             false)));
 
     public MethodRedirector() {

@@ -23,10 +23,15 @@
                  FluidState fluidState = level.getFluidState(pos);
                  if (!fluidState.isEmpty()) {
                      level.scheduleTick(pos, fluidState.getType(), 0);
-@@ -188,6 +_,48 @@
+@@ -188,6 +_,53 @@
          }
      }
  
++    // NeoFastPaper - structure pieces keep the vanilla setBlock calls mods hook, and use the CraftBukkit block states only while a plugin transforms blocks
++    protected static boolean isTransformingBlocks(ServerLevelAccessor level) {
++        return level instanceof org.bukkit.craftbukkit.util.TransformerLevelAccessor transformerAccessor && transformerAccessor.canTransformBlocks();
++    }
++
 +    // CraftBukkit start
 +    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 +    protected boolean placeCraftBlockEntity(ServerLevelAccessor level, BlockPos pos, org.bukkit.craftbukkit.block.CraftBlockEntityState<?> craftBlockEntityState, @Block.UpdateFlags int updateFlags) {
@@ -72,26 +77,23 @@
      protected boolean canBeReplaced(LevelReader level, int x, int y, int z, BoundingBox chunkBB) {
          return true;
      }
-@@ -406,10 +_,20 @@
+@@ -406,10 +_,19 @@
                  blockState = reorient(level, pos, Blocks.CHEST.defaultBlockState());
              }
  
-+            // CraftBukkit start
-+            /*
++            if (!isTransformingBlocks(level)) { // NeoFastPaper
              level.setBlock(pos, blockState, 2);
--            if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
--                chestBlockEntity.setLootTable(lootTable, random.nextLong());
-+            BlockEntity blockentity = level.getBlockEntity(pos);
-+
-+            if (blockentity instanceof ChestBlockEntity) {
-+                ((ChestBlockEntity) blockentity).setLootTable(lootTable, random.nextLong());
+             if (level.getBlockEntity(pos) instanceof ChestBlockEntity chestBlockEntity) {
+                 chestBlockEntity.setLootTable(lootTable, random.nextLong());
              }
-+            */
++            } else { // NeoFastPaper
++            // CraftBukkit start
 +            org.bukkit.craftbukkit.block.CraftChest chestState = (org.bukkit.craftbukkit.block.CraftChest) org.bukkit.craftbukkit.block.CraftBlockStates.getBlockState(level, pos, blockState, null);
 +            chestState.setLootTable(org.bukkit.craftbukkit.CraftLootTable.minecraftToBukkit(lootTable));
 +            chestState.setSeed(random.nextLong());
 +            placeCraftBlockEntity(level, pos, chestState, Block.UPDATE_CLIENTS);
 +            // CraftBukkit end
++            } // NeoFastPaper
  
              return true;
          } else {

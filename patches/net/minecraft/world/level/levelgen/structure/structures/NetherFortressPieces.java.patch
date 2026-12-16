@@ -1,19 +1,17 @@
 --- a/net/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces.java
 +++ b/net/minecraft/world/level/levelgen/structure/structures/NetherFortressPieces.java
-@@ -1090,10 +_,15 @@
+@@ -1090,10 +_,14 @@
                  BlockPos pos = this.getWorldPos(3, 5, 5);
                  if (chunkBB.isInside(pos)) {
                      this.hasPlacedSpawner = true;
-+                    // CraftBukkit start
-+                    /*
++                    if (!isTransformingBlocks(level)) { // NeoFastPaper
                      level.setBlock(pos, Blocks.SPAWNER.defaultBlockState(), 2);
                      if (level.getBlockEntity(pos) instanceof SpawnerBlockEntity spawner) {
--                        spawner.setEntityId(EntityTypes.BLAZE, random);
-+                        spawner.setEntityId(EntityType.BLAZE, random);
+                         spawner.setEntityId(EntityTypes.BLAZE, random);
                      }
-+                    */
-+                    placeCraftSpawner(level, pos, org.bukkit.entity.EntityType.BLAZE, 2);
-+                    // CraftBukkit end
++                    } else { // NeoFastPaper
++                    placeCraftSpawner(level, pos, org.bukkit.entity.EntityType.BLAZE, 2); // CraftBukkit
++                    } // NeoFastPaper
                  }
              }
  
