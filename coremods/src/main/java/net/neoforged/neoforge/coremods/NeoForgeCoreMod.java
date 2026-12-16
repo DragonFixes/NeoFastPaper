@@ -26,5 +26,6 @@ public class NeoForgeCoreMod implements ClassProcessorProvider {
 
         collector.add(new MethodRedirector());
         collector.add(new BlockStateIsRedirector());
+        collector.add(new ItemEnchantmentsFieldRedirector());
     }
 }
