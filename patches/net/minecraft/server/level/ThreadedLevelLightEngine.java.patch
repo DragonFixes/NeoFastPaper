@@ -164,7 +164,7 @@
      }
  
      @Override
-@@ -52,165 +_,74 @@
+@@ -52,165 +_,81 @@
      }
  
      @Override
@@ -344,7 +344,14 @@
 +    }
 +
 +    public CompletableFuture<ChunkAccess> lightChunk(final ChunkAccess centerChunk, final boolean lighted) {
-+        throw new UnsupportedOperationException(); // Paper - rewrite chunk system
++        // NeoFastPaper start - chunk generation lights chunks through the chunk system, mods call this to relight an existing chunk
++        if (lighted) {
++            return CompletableFuture.completedFuture(centerChunk);
++        }
++        final CompletableFuture<ChunkAccess> relit = new CompletableFuture<>();
++        this.starlight$serverRelightChunks(java.util.List.of(centerChunk.getPos()), null, count -> relit.complete(centerChunk));
++        return relit;
++        // NeoFastPaper end
      }
  
      public void tryScheduleUpdate() {

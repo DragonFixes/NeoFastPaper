@@ -127,7 +127,7 @@
      public ChunkHolder(
          ChunkPos pos,
          int ticketLevel,
-@@ -62,72 +_,88 @@
+@@ -62,72 +_,94 @@
          super(pos);
          this.levelHeightAccessor = levelHeightAccessor;
          this.lightEngine = lightEngine;
@@ -154,19 +154,25 @@
 +    }
 +    // CraftBukkit end
 +
++    // NeoFastPaper start - the chunk system has no such futures, mods get one completed with the state the chunk is in now
++    private static CompletableFuture<ChunkResult<LevelChunk>> currentState(final @Nullable LevelChunk chunk) {
++        return chunk == null ? UNLOADED_LEVEL_CHUNK_FUTURE : CompletableFuture.completedFuture(ChunkResult.of(chunk));
++    }
++    // NeoFastPaper end
++
      public CompletableFuture<ChunkResult<LevelChunk>> getTickingChunkFuture() {
 -        return this.tickingChunkFuture;
-+        throw new UnsupportedOperationException(); // Paper - rewrite chunk system
++        return currentState(this.getTickingChunk()); // NeoFastPaper
      }
  
      public CompletableFuture<ChunkResult<LevelChunk>> getEntityTickingChunkFuture() {
 -        return this.entityTickingChunkFuture;
-+        throw new UnsupportedOperationException(); // Paper - rewrite chunk system
++        return currentState(this.newChunkHolder.isEntityTickingReady() ? this.getTickingChunk() : null); // NeoFastPaper
      }
  
      public CompletableFuture<ChunkResult<LevelChunk>> getFullChunkFuture() {
 -        return this.fullChunkFuture;
-+        throw new UnsupportedOperationException(); // Paper - rewrite chunk system
++        return currentState(this.moonrise$getFullChunk()); // NeoFastPaper
      }
  
 -    public @Nullable LevelChunk getTickingChunk() {
