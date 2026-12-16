@@ -1653,7 +1653,7 @@
      }
  
      public KeyPair getKeyPair() {
-@@ -1275,11 +_,17 @@
+@@ -1275,13 +_,27 @@
          }
      }
  
@@ -1662,6 +1662,8 @@
 -            this.worldData.setDifficulty(this.worldData.isHardcore() ? Difficulty.HARD : difficulty);
 -            this.updateMobSpawningFlags();
 -            this.getPlayerList().getPlayers().forEach(this::sendDifficultyUpdate);
+-        }
+-    }
 +    // Paper start - per level difficulty, WorldDifficultyChangeEvent
 +    public void setDifficulty(final ServerLevel level, final Difficulty difficulty, final @Nullable CommandSourceStack source, final boolean ignoreLock) {
 +        io.papermc.paper.world.saveddata.PaperLevelOverrides worldData = level.serverLevelData;
@@ -1673,9 +1675,19 @@
 +            level.setSpawnSettings(level.isSpawningMonsters());
 +            level.players().forEach(this::sendDifficultyUpdate);
 +            // Paper end - per level difficulty
-         }
-     }
++        }
++    }
++
++    // NeoFastPaper start - vanilla signature, the difficulty is per level here and server-wide for mods
++    public void setDifficulty(final Difficulty difficulty, final boolean ignoreLock) {
++        for (ServerLevel level : this.getAllLevels()) {
++            this.setDifficulty(level, difficulty, null, ignoreLock);
++        }
++    }
++    // NeoFastPaper end
  
+     public int getScaledTrackingDistance(int baseRange) {
+         return baseRange;
 @@ -1295,6 +_,11 @@
  
      public void setDifficultyLocked(boolean locked) {
@@ -1883,7 +1895,7 @@
      public void setRespawnData(LevelData.RespawnData respawnData) {
          ServerLevelData levelData = this.worldData.overworldData();
          LevelData.RespawnData oldRespawnData = levelData.getRespawnData();
-@@ -1756,17 +_,26 @@
+@@ -1756,17 +_,32 @@
          return this.randomSequences;
      }
  
@@ -1898,10 +1910,18 @@
          weatherData.setThunderTime(rainTime);
 -        weatherData.setRaining(raining);
 -        weatherData.setThundering(thundering);
+-    }
+-
 +        weatherData.setRaining(raining, org.bukkit.event.weather.WeatherChangeEvent.Cause.COMMAND); // Paper - per-level WeatherData
 +        weatherData.setThundering(thundering, org.bukkit.event.weather.ThunderChangeEvent.Cause.COMMAND); // Paper - per-level WeatherData
-     }
- 
++    }
++
++    // NeoFastPaper start - vanilla signature, the weather is per level here and mods get the overworld's, as in getWeatherData
++    public void setWeatherParameters(final int clearTime, final int rainTime, final boolean raining, final boolean thundering) {
++        this.setWeatherParameters(this.overworld(), clearTime, rainTime, raining, thundering);
++    }
++    // NeoFastPaper end
++
 +    @Deprecated(forRemoval = true) @io.papermc.paper.annotation.DoNotUse // Paper
      public WeatherData getWeatherData() {
 -        return this.weatherData;

@@ -939,7 +939,7 @@
      }
  
      @Override
-@@ -1016,22 +_,88 @@
+@@ -1016,22 +_,98 @@
          return this.level().isPvpAllowed();
      }
  
@@ -955,6 +955,16 @@
 +        RespawnResult result = this.findRespawnPositionAndUseSpawnBlock0(consumeSpawnBlock, postTeleportTransition, respawnReason);
 +        return result == null ? null : result.transition();
 +    }
++
++    // NeoFastPaper start - vanilla signature
++    public @Nullable TeleportTransition findRespawnPositionAndUseSpawnBlock(
++            final boolean consumeSpawnBlock, final TeleportTransition.PostTeleportTransition postTeleportTransition
++    ) {
++        return this.findRespawnPositionAndUseSpawnBlock(
++                consumeSpawnBlock, postTeleportTransition, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN
++        );
++    }
++    // NeoFastPaper end
 +
 +    public @Nullable RespawnResult findRespawnPositionAndUseSpawnBlock0(
 +            final boolean consumeSpawnBlock, final TeleportTransition.PostTeleportTransition postTeleportTransition,

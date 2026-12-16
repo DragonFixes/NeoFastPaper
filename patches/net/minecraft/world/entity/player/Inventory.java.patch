@@ -212,6 +212,19 @@
                  && (existingItem.isEmpty() || ItemStack.isSameItemSameComponents(existingItem, inventoryItemStack))) {
                  return i;
              }
+@@ -161,6 +_,12 @@
+         return -1;
+     }
+ 
++    // NeoFastPaper start - vanilla signature
++    public int findSlotMatchingCraftingIngredient(net.minecraft.core.Holder<net.minecraft.world.item.Item> item, ItemStack existingItem) {
++        return this.findSlotMatchingCraftingIngredient(new io.papermc.paper.inventory.recipe.ItemOrExact.Item(item), existingItem);
++    }
++    // NeoFastPaper end
++
+     public int getSuitableHotbarSlot() {
+         for (int slot = 0; slot < 9; slot++) {
+             int index = (this.selected + slot) % 9;
 @@ -294,6 +_,9 @@
          } catch (Throwable t) {
              CrashReport report = CrashReport.forThrowable(t, "Adding item to inventory");

@@ -15,7 +15,7 @@
 -    private final PalettedContainer<BlockState> states;
 -    private PalettedContainerRO<Holder<Biome>> biomes;
 +    public final PalettedContainer<BlockState> states;
-+    private PalettedContainer<Holder<Biome>> biomes; // CraftBukkit - read/write
++    private PalettedContainerRO<Holder<Biome>> biomes; // NeoFastPaper - vanilla type, mods access this field; always a PalettedContainer
 +
 +    // Paper start - block counting
 +    private static final it.unimi.dsi.fastutil.shorts.ShortArrayList FULL_LIST = new it.unimi.dsi.fastutil.shorts.ShortArrayList(16*16*16);
@@ -272,7 +272,7 @@
  
 +    // CraftBukkit start
 +    public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
-+        this.biomes.set(quartX, quartY, quartZ, biome);
++        ((PalettedContainer<Holder<Biome>>) this.biomes).set(quartX, quartY, quartZ, biome);
 +    }
 +    // CraftBukkit end
 +
@@ -285,7 +285,7 @@
 +        // in a single-value palette instead of retaining an unused default biome.
 +        // Sampling order must match Vanilla, as the RTree caches the last result (MC-241546).
 +        final Holder<Biome> first = biomeResolver.getNoiseBiome(quartMinX, quartMinY, quartMinZ);
-+        final PalettedContainer<Holder<Biome>> newBiomes = new PalettedContainer<>(first, this.biomes.strategy, null); // Paper - Anti-Xray
++        final PalettedContainer<Holder<Biome>> newBiomes = new PalettedContainer<>(first, ((PalettedContainer<Holder<Biome>>) this.biomes).strategy, null); // Paper - Anti-Xray
  
 -        for (int x = 0; x < 4; x++) {
 -            for (int y = 0; y < 4; y++) {

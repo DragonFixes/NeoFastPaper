@@ -22,7 +22,7 @@
      public <T> T get(GameRule<T> gameRule) {
          T value = this.rules.get(gameRule);
          if (value == null) {
-@@ -130,13 +_,15 @@
+@@ -130,31 +_,54 @@
          }
      }
  
@@ -34,14 +34,33 @@
              this.rules.set(gameRule, value);
 -            if (server != null) {
 -                server.onGameRuleChanged(gameRule, value);
+-            }
+-        }
+-    }
 +            // Paper start - per-world game rules
 +            if (level != null) {
 +                level.getServer().onGameRuleChanged(level, gameRule, value);
 +                // Paper end - per-world game rules
-             }
-         }
-     }
-@@ -145,16 +_,22 @@
++            }
++        }
++    }
++
++    // NeoFastPaper start - vanilla signature, notifies the level these rules belong to
++    public <T> void set(GameRule<T> gameRule, T value, @Nullable MinecraftServer server) {
++        ServerLevel owner = null;
++        if (server != null) {
++            for (ServerLevel level : server.getAllLevels()) {
++                if (level.getGameRules() == this) {
++                    owner = level;
++                    break;
++                }
++            }
++        }
++        this.set(gameRule, value, owner);
++    }
++    // NeoFastPaper end
+ 
+     public GameRules copy(FeatureFlagSet enabledFeatures) {
          return new GameRules(enabledFeatures, GameRuleMap.copyOf(this.rules));
      }
  

@@ -58,7 +58,7 @@
          String levelSeed = this.get("level-seed", "");
          boolean generateStructures = this.get("generate-structures", true);
          long seed = WorldOptions.parseSeed(levelSeed).orElse(WorldOptions.randomSeed());
-@@ -152,14 +_,21 @@
+@@ -152,14 +_,27 @@
              this.get("initial-enabled-packs", String.join(",", WorldDataConfiguration.DEFAULT.dataPacks().getEnabled())),
              this.get("initial-disabled-packs", String.join(",", WorldDataConfiguration.DEFAULT.dataPacks().getDisabled()))
          );
@@ -77,6 +77,12 @@
 +    }
 +
 +    // CraftBukkit start
++    // NeoFastPaper start - vanilla signature
++    public DedicatedServerProperties(Properties settings) {
++        this(settings, null);
++    }
++    // NeoFastPaper end
++
 +    public static DedicatedServerProperties fromFile(Path path, OptionSet optionset) {
 +        return new DedicatedServerProperties(loadFromFile(path), optionset);
 +    }
