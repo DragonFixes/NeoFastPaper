@@ -1,9 +1,10 @@
 --- a/net/minecraft/nbt/NbtAccounter.java
 +++ b/net/minecraft/nbt/NbtAccounter.java
-@@ -50,6 +_,16 @@
-         this.usage += size;
+@@ -58,12 +_,56 @@
+         this.depth++;
      }
  
++    // NeoFastPaper - declared after the vanilla overload, which name-only mixin selectors must match first
 +    // Paper start - Track codec depth
 +    public void pushDepth(final int depth) {
 +        if (this.depth + depth >= this.maxDepth) {
@@ -14,10 +15,9 @@
 +    }
 +    // Paper end - Track codec depth
 +
-     public void pushDepth() {
-         if (this.depth >= this.maxDepth) {
-             throw new NbtAccounterException("Tried to read NBT tag with too high complexity, depth > " + this.maxDepth);
-@@ -64,6 +_,39 @@
+     public void popDepth() {
+         if (this.depth <= 0) {
+             throw new NbtAccounterException("NBT-Accounter tried to pop stack-depth at top-level");
          }
  
          this.depth--;
