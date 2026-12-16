@@ -198,14 +198,13 @@
      protected void readAdditionalSaveData(ValueInput input) {
      }
  
--    public int retrieve(ItemStack rod) {
 +    // Paper start - Add hand parameter to PlayerFishEvent
-+    @Deprecated @io.papermc.paper.annotation.DoNotUse
-+    public int retrieve(final ItemStack rod) {
-+        return this.retrieve(rod, net.minecraft.world.InteractionHand.MAIN_HAND);
-+    }
++    // NeoFastPaper start - mods inject into the vanilla signature, so it holds the body and reads the hand from a field
++    private net.minecraft.world.InteractionHand retrieveHand = net.minecraft.world.InteractionHand.MAIN_HAND;
 +
-+    public int retrieve(final ItemStack rod, final net.minecraft.world.InteractionHand hand) {
+     public int retrieve(ItemStack rod) {
++        final net.minecraft.world.InteractionHand hand = this.retrieveHand;
++        // NeoFastPaper end
 +        // Paper end - Add hand parameter to PlayerFishEvent
          Player owner = this.getPlayerOwner();
          if (!this.level().isClientSide() && owner != null && !this.shouldStopFishing(owner)) {
@@ -271,7 +270,7 @@
                      if (itemStack.is(ItemTags.FISHES)) {
                          owner.awardStat(Stats.FISH_CAUGHT, 1);
                      }
-@@ -484,10 +_,30 @@
+@@ -484,16 +_,48 @@
              }
  
              if (this.onGround()) {
@@ -303,6 +302,24 @@
              return dmg;
          } else {
              return 0;
+         }
+     }
+ 
++    // Paper start - Add hand parameter to PlayerFishEvent
++    public int retrieve(final ItemStack rod, final net.minecraft.world.InteractionHand hand) {
++        final net.minecraft.world.InteractionHand previousHand = this.retrieveHand;
++        this.retrieveHand = hand;
++        try {
++            return this.retrieve(rod);
++        } finally {
++            this.retrieveHand = previousHand;
++        }
++    }
++    // Paper end - Add hand parameter to PlayerFishEvent
++
+     @Override
+     public void handleEntityEvent(@EntityEvent.Value byte id) {
+         if (id == 31 && this.hookedIn != null) {
 @@ -504,7 +_,7 @@
      }
  
