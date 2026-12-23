@@ -204,7 +204,7 @@ NeoFastPaper builds on the work of these projects:
 | Project | By | What NeoFastPaper uses |
 |---|---|---|
 | [Youer](https://github.com/MohistMC/Youer) | MohistMC | The hybrid server NeoFastPaper is a fork of |
-| [NeoForge](https://github.com/neoforged/NeoForge) | the NeoForged team | Mod loading ([84d079063](https://github.com/neoforged/NeoForge/commit/84d079063)) |
+| [NeoForge](https://github.com/neoforged/NeoForge) | the NeoForged team | Mod loading ([4dfee609d](https://github.com/neoforged/NeoForge/commit/4dfee609d)) |
 | [Paper](https://github.com/PaperMC/Paper) | the PaperMC team | The plugin API and server patches ([d03ab77e91](https://github.com/PaperMC/Paper/commit/d03ab77e91)) |
 | [Purpur](https://github.com/PurpurMC/Purpur) | the PurpurMC team | Purpur's API and server changes ([e48fed001](https://github.com/PurpurMC/Purpur/commit/e48fed001)) |
 | [FastPaper](https://github.com/DragonFixes/FastPaper) | DragonFixes | The loader, publishing tools and shared fixes |
