@@ -101,6 +101,7 @@ fail, or when the user says a change is unfinished or should be held back. If
 publishing fails, report the error instead of retrying blindly, since a retry
 can create a duplicate build. Say in the final reply what was pushed, which
 build was published, and whether it was tested.
+
 ## Bundled spark
 
 The spark profiler shipped as `data/spark-paper.jar` (loaded by
